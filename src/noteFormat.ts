@@ -855,7 +855,9 @@ async function parseBodyToBlocks(
 
         // DEEP FIX: Extract standard markdown links before BlockNote's parser can break them
         const extractedLinks: { url: string, label: string }[] = [];
-        cleanT = cleanT.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, url) => {
+        cleanT = cleanT.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, url, offset, whole) => {
+            // Skip images: ![alt](url) must stay an image, never become a link.
+            if (offset > 0 && whole[offset - 1] === "!") return match;
             // Ignore wiki links (they get processed later)
             if (url.startsWith("[[")) return match;
             const id = extractedLinks.length;
