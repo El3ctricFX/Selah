@@ -580,6 +580,82 @@ function buildNoteLinkDecorationsUnsafe(doc: any): DecorationSet {
   return DecorationSet.create(doc, decos);
 }
 
+const calloutInputRuleBlocker = new Plugin({
+  props: {
+    handleKeyDown(view, event) {
+      const { from, empty } = view.state.selection;
+      if (!empty || from === 0) return false;
+
+      const $from = view.state.doc.resolve(from);
+      let inCallout = false;
+      for (let d = $from.depth; d > 0; d--) {
+        if ($from.node(d).type.name === "callout") {
+          inCallout = true;
+          break;
+        }
+      }
+      if (!inCallout) return false;
+
+      // Handle Tab / Shift+Tab for indentation
+      if (event.key === "Tab") {
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.shiftKey) {
+          const textBefore = view.state.doc.textBetween($from.start(), from, "\n", "\n");
+          if (textBefore.endsWith("  ")) {
+            view.dispatch(view.state.tr.delete(from - 2, from));
+          } else if (textBefore.endsWith(" ")) {
+            view.dispatch(view.state.tr.delete(from - 1, from));
+          }
+        } else {
+          view.dispatch(view.state.tr.insertText("  ", from, from));
+        }
+        return true;
+      }
+
+      // Handle spacebar for bullets and quotes
+      if (event.key === " " || event.code === "Space") {
+        const start = $from.start();
+        const textBefore = view.state.doc.textBetween(start, from, "\n", "\n");
+        const currentLine = textBefore.split("\n").pop() || "";
+
+        const bulletMatch = currentLine.match(/^(\s*)([-*])$/);
+        const quoteMatch = currentLine.match(/^(\s*)>$/);
+
+        // ONLY intercept if we actually typed a bullet or quote
+        if (bulletMatch || quoteMatch) {
+          event.preventDefault();
+          event.stopPropagation();
+
+          if (quoteMatch) {
+            // Use ▎ (Left Half Block) for a thick, visible border instead of a slash
+            const replacement = `${quoteMatch[1]}▎\u00A0`;
+            const tr = view.state.tr.insertText(replacement, from - 1, from);
+            const italicMark = view.state.schema.marks.italic;
+            const colorMark = view.state.schema.marks.textColor;
+
+            if (italicMark) {
+              tr.addMark(from - 1, from + 1, italicMark.create());
+              tr.setStoredMarks([italicMark.create()]);
+            }
+            if (colorMark) {
+              // Color it gray so it looks like a real blockquote border
+              tr.addMark(from - 1, from + 1, colorMark.create({ color: "gray" }));
+            }
+            view.dispatch(tr);
+          } else {
+            const replacement = `${bulletMatch![1]}•\u00A0`;
+            const tr = view.state.tr.insertText(replacement, from - 1, from);
+            view.dispatch(tr);
+          }
+          return true;
+        }
+      }
+      return false;
+    }
+  }
+});
+
 const noteLinkPlugin = new Plugin({
   key: NOTE_LINK_KEY,
   // Rebuild decorations fresh from whichever state is being rendered.
@@ -1219,6 +1295,7 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
       const tiptap: any = (editor as any)._tiptapEditor;
       if (!tiptap) return;
       try {
+        tiptap.registerPlugin(calloutInputRuleBlocker);
         tiptap.registerPlugin(noteLinkPlugin);
         tiptap.registerPlugin(searchPlugin);
         tiptap.registerPlugin(spellPlugin);

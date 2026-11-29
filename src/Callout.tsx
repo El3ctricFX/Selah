@@ -138,6 +138,34 @@ const icon = rawIcon === "none" ? "" : rawIcon;
         <div
           className="flex items-start gap-3 my-2 w-full rounded-md px-4 py-3"
           style={{ backgroundColor: activeBg }}
+          onPaste={(e) => {
+            const text = e.clipboardData.getData("text/plain");
+            // If it's a multi-line paste or looks like a markdown list, intercept it
+            if (text && (text.includes("\n") || /^\s*[-*+]\s/m.test(text))) {
+              e.preventDefault();
+              e.stopPropagation();
+              const lines = text.split(/\r?\n/);
+              const content: any[] = [];
+
+              lines.forEach((line, i) => {
+                if (i > 0) content.push({ type: "hardBreak" });
+
+                // Convert markdown list dashes into visible bullet points
+                const listMatch = line.match(/^(\s*)[-*+]\s+(.*)$/);
+                if (listMatch) {
+                  content.push({ type: "text", text: `${listMatch[1]}•\u00A0${listMatch[2]}` });
+                } else {
+                  content.push({ type: "text", text: line });
+                }
+              });
+
+              try {
+                props.editor.insertInlineContent(content);
+              } catch (err) {
+                console.error("[callout] paste failed:", err);
+              }
+            }
+          }}
         >
           {(icon || isEditable) && (
             <div className="flex-shrink-0 pt-0.5">
@@ -161,16 +189,16 @@ const icon = rawIcon === "none" ? "" : rawIcon;
           )}
 
           <div
-            ref={(node) => {
-              (localContentRef as any).current = node;
-              if (typeof props.contentRef === "function") {
-                props.contentRef(node);
-              } else if (props.contentRef && typeof props.contentRef === "object") {
-                (props.contentRef as any).current = node;
-              }
-            }}
-            className="flex-1 min-w-0 outline-none text-gray-100 leading-relaxed"
-            style={{ minHeight: "1.5em" }}
+          ref={(node) => {
+            (localContentRef as any).current = node;
+            if (typeof props.contentRef === "function") {
+              props.contentRef(node);
+            } else if (props.contentRef && typeof props.contentRef === "object") {
+              (props.contentRef as any).current = node;
+            }
+          }}
+          className="flex-1 min-w-0 outline-none text-gray-100 leading-relaxed"
+          style={{ minHeight: "1.5em", whiteSpace: "pre-wrap" }}
           />
 
           {menuOpen && anchor && createPortal(
