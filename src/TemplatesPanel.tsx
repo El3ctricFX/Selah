@@ -1,9 +1,11 @@
 // src/TemplatesPanel.tsx
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import EmojiPicker, { EmojiStyle, Theme } from "emoji-picker-react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { readTextFile } from "@tauri-apps/plugin-fs";
 import { join } from "@tauri-apps/api/path";
-import { Plus, Trash2, Pencil, Download, Check } from "lucide-react";
+import { Plus, Trash2, Pencil, Download, Check, X, Smile } from "lucide-react";
 import { parseNoteFile } from "./noteFormat";
 import {
     loadTemplateData,
@@ -35,6 +37,37 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
     const [targets, setTargets] = useState<Target[]>([]);
     const [editing, setEditing] = useState<NoteTemplate | null>(null);
     const [msg, setMsg] = useState<string | null>(null);
+    const [iconPicker, setIconPicker] = useState<{ id: string; top: number; left: number } | null>(null);
+    const iconPickerRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!iconPicker) return;
+        const onDown = (e: MouseEvent) => {
+            if (iconPickerRef.current?.contains(e.target as Node)) return;
+            setIconPicker(null);
+        };
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setIconPicker(null);
+        };
+        document.addEventListener("mousedown", onDown);
+        document.addEventListener("keydown", onKey);
+        return () => {
+            document.removeEventListener("mousedown", onDown);
+            document.removeEventListener("keydown", onKey);
+        };
+    }, [iconPicker]);
+
+    const openIconPicker = (e: React.MouseEvent, id: string) => {
+        e.stopPropagation();
+        const r = e.currentTarget.getBoundingClientRect();
+        const W = 320;
+        const H = 404;
+        setIconPicker({
+            id,
+            top: Math.max(12, Math.min(r.bottom + 4, window.innerHeight - H - 12)),
+            left: Math.max(12, Math.min(r.left, window.innerWidth - W - 12)),
+        });
+    };
 
     useEffect(() => {
         let cancelled = false;
@@ -117,7 +150,7 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
             setEditing({
                 id: newId(),
                        name: (frontmatter.title as string) || base,
-                       icon: (frontmatter.icon as string) || "📝",
+                       icon: (frontmatter.icon as string) || "",
                        body: body.trim(),
             });
             if (body.includes("assets/")) {
@@ -136,6 +169,7 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
     };
 
     return (
+        <>
         <div className="p-5 space-y-6">
         <p className="text-[11px] text-gray-500 leading-snug">
         Templates are reusable starting text for new notes. None are set by default. Use one
@@ -161,7 +195,7 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
         </button>
         <button
         className={primary}
-        onClick={() => setEditing({ id: newId(), name: "", icon: "📝", body: "" })}
+        onClick={() => setEditing({ id: newId(), name: "", icon: "", body: "" })}
         >
         <Plus size={12} /> New template
         </button>
@@ -181,8 +215,17 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
             key={t.id}
             className="flex items-center gap-2 rounded-md border border-[#2a3136] bg-[#131819] px-3 py-2"
             >
-            <span className="text-base w-6 text-center">{t.icon || "📝"}</span>
+            <span className="text-base w-6 text-center flex justify-center items-center">
+                {t.icon || <Smile size={14} className="text-gray-400" />}
+            </span>
             <span className="flex-1 min-w-0 text-xs text-gray-100 truncate">{t.name}</span>
+            <button
+            className="p-1 text-gray-500 hover:text-gray-100"
+            title="Change icon"
+            onClick={(e) => openIconPicker(e, t.id)}
+            >
+            <Smile size={12} />
+            </button>
             <button
             className="p-1 text-gray-500 hover:text-gray-100"
             title="Edit"
@@ -204,12 +247,14 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
         {editing && (
             <div className="mt-3 rounded-md border border-[#2a3136] bg-[#131819] p-3 space-y-2">
             <div className="flex gap-2">
-            <input
-            value={editing.icon}
-            onChange={(e) => setEditing({ ...editing, icon: e.target.value })}
-            className="w-12 text-center bg-[#0f1315] border border-[#30363d] rounded px-1 py-1.5 text-sm text-gray-100 outline-none"
-            placeholder="📝"
-            />
+            <button
+            type="button"
+            onClick={(e) => openIconPicker(e, editing.id)}
+            className="flex items-center justify-center w-12 h-9 bg-[#0f1315] border border-[#30363d] rounded px-1 py-1.5 text-sm text-gray-100 hover:border-blue-500 outline-none"
+            title="Change icon"
+            >
+            {editing.icon ? <span className="text-sm leading-none">{editing.icon}</span> : <Smile size={14} className="text-gray-400" />}
+            </button>
             <input
             value={editing.name}
             onChange={(e) => setEditing({ ...editing, name: e.target.value })}
@@ -305,5 +350,61 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
         </p>
         </div>
         </div>
+
+        {iconPicker && createPortal(
+            <div
+                ref={iconPickerRef}
+                className="fixed z-[420] bg-[#1e2327] border border-[#2a3136] rounded-lg shadow-2xl overflow-hidden"
+                style={{ top: iconPicker.top, left: iconPicker.left }}
+            >
+                <div className="flex items-center justify-between px-3 py-2 border-b border-[#2a3136]">
+                    <span className="text-xs text-gray-400">Choose icon</span>
+                    <button onClick={() => setIconPicker(null)}
+                        className="text-gray-500 hover:text-gray-300 p-0.5" title="Close">
+                        <X size={12} />
+                    </button>
+                </div>
+                <EmojiPicker
+                    theme={Theme.DARK}
+                    emojiStyle={EmojiStyle.NATIVE}
+                    lazyLoadEmojis={false}
+                    onEmojiClick={(d) => {
+                        // Use functional state update to ensure no stale closures
+                        setData(prev => {
+                            const next = prev.templates.map(x => x.id === iconPicker.id ? { ...x, icon: d.emoji } : x);
+                            const nextData = { ...prev, templates: next };
+                            saveTemplateData(vaultPath, nextData).catch(console.error);
+                            return nextData;
+                        });
+                        if (editing && editing.id === iconPicker.id) {
+                            setEditing({ ...editing, icon: d.emoji });
+                        }
+                        setIconPicker(null);
+                    }}
+                    width={320}
+                    height={360}
+                    previewConfig={{ showPreview: false }}
+                />
+                <button
+                    onClick={() => {
+                        setData(prev => {
+                            const next = prev.templates.map(x => x.id === iconPicker.id ? { ...x, icon: "" } : x);
+                            const nextData = { ...prev, templates: next };
+                            saveTemplateData(vaultPath, nextData).catch(console.error);
+                            return nextData;
+                        });
+                        if (editing && editing.id === iconPicker.id) {
+                            setEditing({ ...editing, icon: "" });
+                        }
+                        setIconPicker(null);
+                    }}
+                    className="w-full text-left text-xs text-gray-500 hover:text-red-400 hover:bg-[#2a3136] px-3 py-2 border-t border-[#2a3136]"
+                >
+                    Remove icon (use default)
+                </button>
+            </div>,
+            document.body
+        )}
+        </>
     );
 }
