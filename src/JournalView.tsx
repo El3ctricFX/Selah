@@ -1325,6 +1325,12 @@ useEffect(() => {
                   <List size={15} />
                 </button>
 
+                <button
+                  onClick={() => currentPath && window.dispatchEvent(new CustomEvent("open-note-media", { detail: { path: currentPath } }))}
+                  className="flex items-center justify-center w-7 h-7 rounded text-gray-400 hover:text-gray-100 hover:bg-[#1e2327] transition-colors cursor-pointer flex-shrink-0"
+                  title="Manage photos & files in this note">
+                  <ImageIcon size={15} />
+                </button>
                 <button onClick={openSource}
                   className="flex items-center justify-center w-7 h-7 rounded text-gray-400 hover:text-gray-100 hover:bg-[#1e2327] transition-colors cursor-pointer flex-shrink-0"
                   title="Source">

@@ -31,6 +31,7 @@ import { loadPlugins, clearPlugins } from "./plugins";
 import { useTabsFeature } from "./tabsFeature";
 import TabBar, { TAB_BAR_HEIGHT } from "./TabBar";
 import GlobalSearch from "./GlobalSearch";
+import NoteMediaManager from "./NoteMediaManager";
 
 type JournalFocus = { year: number; month: number; day: number };
 type ViewSnapshot = { view: ActiveView; categoryId: string | null };
@@ -268,6 +269,20 @@ export default function App() {
     console.warn("[app] migration failed:", e)
     );
   }, [vaultPath]);
+
+  const openNoteRef = useRef<(p: string) => void>(() => {});
+  useEffect(() => {
+    const h = (e: Event) => {
+      const p = (e as CustomEvent).detail?.path as string | undefined;
+      if (!p) return;
+      openNoteRef.current(p);
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent("open-note-media", { detail: { path: p } }));
+      }, 500);
+    };
+    window.addEventListener("cleanup-open-note", h);
+    return () => window.removeEventListener("cleanup-open-note", h);
+  }, []);
 
   useEffect(() => {
     const handleGlobalSearch = (e: KeyboardEvent) => {
@@ -932,6 +947,8 @@ export default function App() {
     setActiveView({ kind: "note", path, name });
   };
 
+  openNoteRef.current = openNoteByPath;
+
   // Shared handler so both the sidebar and the homepage quick-action cards
   // route to the right view.
   const handleCreateNewNote = async (catId: string) => {
@@ -1274,6 +1291,7 @@ export default function App() {
         onOpenNote={openNoteByPath}
       />
       <ProxyToggleHost />
+      <NoteMediaManager />
       <SettingsModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}

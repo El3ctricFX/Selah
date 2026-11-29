@@ -1,6 +1,6 @@
 // src/mediaFix.ts
 import {
-  readDir, readTextFile, writeTextFile, exists, mkdir, rename, writeFile, remove,
+  readDir, readTextFile, writeTextFile, exists, mkdir, rename, writeFile, remove, copyFile,
 } from "@tauri-apps/plugin-fs";
 import { join } from "@tauri-apps/api/path";
 import { parseNoteFile, serializeNoteFile, type Frontmatter } from "./noteFormat";
@@ -72,9 +72,9 @@ export async function removeBrokenRefFromNote(
   const htmlRe = new RegExp(`<img\\b[^>]*\\bsrc="${escaped}"[^>]*>`, "g");
 
   // Remove any bare text match (just in case)
-  const textRe = new RegExp(escaped, "g");
 
-  let next = body.replace(mdRe, "").replace(htmlRe, "").replace(textRe, "");
+
+  let next = body.replace(mdRe, "").replace(htmlRe, "");
 
   let fmChanged = false;
   if (frontmatter.coverValue === rawRef) {
@@ -95,6 +95,13 @@ export async function removeBrokenRefFromNote(
 export async function fixBrokenRef(item: BrokenRef): Promise<boolean> {
   const { notePath, raw, absPath, fix } = item;
   if (fix.kind === "unfixable") return false;
+
+  if (fix.kind === "copy") {
+    await ensureDir(dirname(fix.to));
+    try { if (!(await exists(fix.to))) await copyFile(fix.from, fix.to); }
+    catch (e) { console.warn("[mediaFix] copy failed:", e); return false; }
+    return true;
+  }
 
   // Downgrade: no file operation at all — just rewrite the note's
   // reference back to the original. This is what we do when the proxy
@@ -181,6 +188,13 @@ export async function fixAllBrokenRefsForNote(
   for (const ref of refs) {
     const fix = ref.fix;
     if (fix.kind === "unfixable") { skipped++; continue; }
+
+    if (fix.kind === "copy") {
+      await ensureDir(dirname(fix.to));
+      try { if (!(await exists(fix.to))) await copyFile(fix.from, fix.to); }
+      catch (e) { console.warn("[mediaFix] copy failed:", e); skipped++; }
+      continue;
+    }
 
     if (fix.kind === "move") {
       await ensureDir(dirname(fix.to));
@@ -781,4 +795,45 @@ export async function deleteOrphanedAssetFolder(
     );
     return false;
   }
+}
+
+/** Remove every image reference to `fileName` (or its .webp proxy) from a note. */
+export async function removeFileRefsFromNote(
+  notePath: string,
+  fileName: string,
+): Promise<boolean> {
+  await flushAll();
+  let raw: string;
+  try { raw = await readTextFile(notePath); } catch { return false; }
+  const { frontmatter, body } = parseNoteFile(raw);
+
+  const names = Array.from(new Set([
+    fileName, fileName.replace(/ /g, "%20"), encodeURIComponent(fileName),
+  ]));
+  const alt = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  const tail = `(?:/|%2F)(?:${alt})(?:\\.webp)?`;
+
+  const mdRe = new RegExp(
+    `!\\[[^\\]]*\\]\\((?:[^()]|\\([^)]*\\))*${tail}(?:[?&]w=\\d+)?\\)`, "gi");
+    const htmlRe = new RegExp(`<img\\b[^>]*\\bsrc="[^"]*${tail}[^"]*"[^>]*>`, "gi");
+
+    let next = body.replace(mdRe, "").replace(htmlRe, "");
+    let fmChanged = false;
+    if (
+      typeof frontmatter.coverValue === "string" &&
+      new RegExp(tail, "i").test(frontmatter.coverValue)
+    ) {
+      frontmatter.coverValue = "";
+      frontmatter.coverType = "";
+      fmChanged = true;
+    }
+    if (next === body && !fmChanged) return false;
+
+    next = next.replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
+  await writeFileAtomic(notePath, serializeNoteFile(frontmatter, next));
+  notifyRewritten(notePath);
+
+  // Still referenced somewhere we can't edit (gallery / archive / video)?
+  const check = new RegExp(tail, "i");
+  return !check.test(next);
 }

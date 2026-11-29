@@ -19,6 +19,7 @@ export interface BrokenRef {
     | { kind: "move"; from: string; to: string }
     | { kind: "regenerate"; source: string }
     | { kind: "downgrade"; original: string }
+    | { kind: "copy"; from: string; to: string }
     | { kind: "unfixable" };
 }
 
@@ -283,7 +284,7 @@ function extractRefs(body: string, fm: Record<string, unknown>): string[] {
   return Array.from(out);
 }
 
-async function inferFix(
+async function inferFixBase(
   absPath: string,
   assetsDir: string,
 ): Promise<BrokenRef["fix"]> {
@@ -339,6 +340,39 @@ async function inferFix(
   const old = await findOld();
   if (old) return { kind: "move", from: old, to: absPath };
   return { kind: "unfixable" };
+}
+
+async function inferFix(
+  absPath: string,
+  assetsDir: string,
+): Promise<BrokenRef["fix"]> {
+  const base = await inferFixBase(absPath, assetsDir);
+  if (base.kind !== "unfixable") return base;
+
+  // Last resort: look for the file by name (ignoring case / unicode form)
+  // in this note's assets, its proxy folder, and sibling notes' folders.
+  const n = (s: string) => s.normalize("NFC").toLowerCase();
+  const wanted = n(basename(absPath));
+  const assetsRoot = dirname(assetsDir);
+  const dirs: string[] = [assetsDir, await join(assetsDir, PROXY_DIR), assetsRoot];
+  try {
+    for (const e of await readDir(assetsRoot)) {
+      if (!e.isDirectory || !e.name || e.name.startsWith(".")) continue;
+      const d = await join(assetsRoot, e.name);
+      if (d === assetsDir) continue;
+      dirs.push(d, await join(d, PROXY_DIR));
+    }
+  } catch {}
+  for (const d of dirs) {
+    try {
+      for (const e of await readDir(d)) {
+        if (!e.isDirectory && e.name && n(e.name) === wanted) {
+          return { kind: "copy", from: await join(d, e.name), to: absPath };
+        }
+      }
+    } catch {}
+  }
+  return base;
 }
 
 export async function auditVault(vaultPath: string): Promise<VaultReport> {

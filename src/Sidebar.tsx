@@ -19,6 +19,7 @@ import { moveToTrash } from './trash';
 import { trashNoteWithAssets } from './deleteNote';
 import { writeFileAtomic } from './safeWrite';
 import CleanupPanel from './CleanupPanel';
+import { useCleanupFeature } from './cleanupFeature';
 import TagPickerModal from './TagPickerModal';
 import { scanAllVaultTags, invalidateTagCache } from './TagEditor';
 import {
@@ -198,6 +199,7 @@ export default function Sidebar(props: SidebarProps) {
   const [folderMeta, setFolderMeta] = useState<FolderMetaMap>({});
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [cleanupOpen, setCleanupOpen] = useState(false);
+  const cleanupOn = useCleanupFeature();
   const [settingsMenuOpen, setSettingsMenuOpen] = useState(false);
   const [showExtensions, setShowExtensions] = useState<boolean>(() => {
     try { return localStorage.getItem(SHOW_EXT_KEY) === 'true'; } catch { return false; }
@@ -713,7 +715,7 @@ export default function Sidebar(props: SidebarProps) {
       {modal}
 
       <CleanupPanel
-        open={cleanupOpen}
+        open={cleanupOpen && cleanupOn}
         onClose={() => setCleanupOpen(false)}
         vaultPath={vaultPath}
         categories={categories}
@@ -781,13 +783,15 @@ export default function Sidebar(props: SidebarProps) {
             >
               <Home size={13} />
             </button>
-            <button
-              onClick={() => setCleanupOpen(true)}
-              className="text-gray-500 hover:text-blue-300 p-1 rounded hover:bg-[#1e2327] transition-colors"
-              title="Clean up unused media"
-            >
-              <Sparkles size={13} />
-            </button>
+            {cleanupOn && (
+              <button
+                onClick={() => setCleanupOpen(true)}
+                className="text-gray-500 hover:text-blue-300 p-1 rounded hover:bg-[#1e2327] transition-colors"
+                title="Vault cleanup: find notes with photo problems"
+              >
+                <Sparkles size={13} />
+              </button>
+            )}
 
             <div className="relative" ref={settingsMenuRef}>
               <button

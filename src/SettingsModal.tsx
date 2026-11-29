@@ -7,11 +7,12 @@ import {
     X, Home, Palette, Info, Puzzle, Database, FileText,
   GripHorizontal, Eye, EyeOff, Crosshair, Sliders,
   ExternalLink, Heart, Code2, MessageCircle,
-  Lock, CalendarDays, Image as ImageIcon, LayoutGrid,
+  Lock, CalendarDays, Image as ImageIcon, LayoutGrid, Sparkles,
 } from "lucide-react";
 // (Deleted cache imports)
 import { writeFileAtomic } from "./safeWrite";
 import { proxyFeatureEnabled, setProxyFeatureEnabled } from "./proxyFeature";
+import { cleanupFeatureEnabled, setCleanupFeatureEnabled } from "./cleanupFeature";
 import {
   isSpellcheckEnabled,
   setSpellcheckEnabled,
@@ -568,6 +569,7 @@ function GeneralPanel({ vaultPath }: { vaultPath: string }) {
     catch { return false; }
   });
   const [proxies, setProxies] = useState<boolean>(() => proxyFeatureEnabled());
+  const [cleanupOn, setCleanupOn] = useState<boolean>(() => cleanupFeatureEnabled());
   const [spellOn, setSpellOn] = useState<boolean>(() => isSpellcheckEnabled());
   const [dictionaryOpen, setDictionaryOpen] = useState(false);
   const [plugins, setPlugins] = useState<boolean>(() => pluginFeatureEnabled());
@@ -656,6 +658,27 @@ function GeneralPanel({ vaultPath }: { vaultPath: string }) {
   return (
     <div className="p-5">
       <div className="rounded-lg border border-[#2a3136] bg-[#131819] p-5 space-y-5">
+        <SettingItem
+          icon={Sparkles}
+          label="Enable vault cleanup"
+          description={
+            <>
+              Off by default. When on, a ✨ button appears in the sidebar. It scans the vault and
+              lists which notes have photo problems, then takes you to that note, where the
+              <span className="font-mono"> Photos</span> button lets you fix things one note at a
+              time. Nothing is changed automatically.
+            </>
+          }
+        >
+          <Switch
+            on={cleanupOn}
+            onClick={() => {
+              const next = !cleanupOn;
+              setCleanupOn(next);
+              setCleanupFeatureEnabled(next);
+            }}
+          />
+        </SettingItem>
         <SettingItem
           icon={Lock}
           label="Enable note encryption"

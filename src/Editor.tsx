@@ -1250,6 +1250,13 @@ export default function Editor({
                 <button onClick={openProperties} className="flex items-center justify-center w-8 h-8 rounded text-gray-400 hover:text-gray-100 hover:bg-[#1e2327] transition-colors cursor-pointer" title="Properties">
             <List size={16} />
           </button>
+          <button
+            onClick={() => window.dispatchEvent(new CustomEvent("open-note-media", { detail: { path: activeNote.path } }))}
+            className="flex items-center justify-center w-8 h-8 rounded text-gray-400 hover:text-gray-100 hover:bg-[#1e2327] transition-colors cursor-pointer"
+            title="Manage photos & files in this note"
+          >
+            <ImageIcon size={16} />
+          </button>
           <button onClick={openSource} className="flex items-center justify-center w-8 h-8 rounded text-gray-400 hover:text-gray-100 hover:bg-[#1e2327] transition-colors cursor-pointer" title="Source">
             <Code2 size={16} />
           </button>
