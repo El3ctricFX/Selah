@@ -297,7 +297,7 @@ export default function JournalView({
   const widthMenuRef = useRef<HTMLButtonElement>(null);
   const iconAnchorRef = useRef<HTMLButtonElement | null>(null);
   const iconPickerRef = useRef<HTMLDivElement | null>(null);
-  const titleMeasureRef = useRef<HTMLSpanElement>(null);
+
   const [titleTextWidth, setTitleTextWidth] = useState(0);
 
   const year = date.getFullYear();

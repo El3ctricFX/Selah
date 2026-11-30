@@ -2072,12 +2072,6 @@ function RichDetail({
     setTopic(v); onUpdate({ topic: v }); writeFm({ topic: v });
   };
 
-  const toggleLock = async () => {
-    const next = !noteLocked;
-    setNoteLocked(next);
-    await noteBodyRef.current?.updateFrontmatter({ locked: next ? true : undefined });
-  };
-
   const dateValue = (() => {
     if (!date) return "";
     const d = new Date(date);

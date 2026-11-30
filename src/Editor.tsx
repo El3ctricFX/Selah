@@ -261,7 +261,7 @@ export default function Editor({
   const widthMenuRef = useRef<HTMLDivElement>(null);
   const iconAnchorRef = useRef<HTMLButtonElement | null>(null);
   const iconPickerRef = useRef<HTMLDivElement | null>(null);
-  const titleMeasureRef = useRef<HTMLSpanElement>(null);
+
   const [titleTextWidth, setTitleTextWidth] = useState(0);
 
   const isYear = isYearNote(activeNote.name);
