@@ -111,8 +111,8 @@ const TITLE_FONTS = [
 const DOC_WIDTHS = [
   { id: "narrow",  label: "Narrow",  icon: Square,   wrap: "max-w-xl w-full mx-auto px-10" },
   { id: "default", label: "Default", icon: Columns2, wrap: "max-w-3xl w-full mx-auto px-10" },
-  { id: "wide",    label: "Wide",    icon: Columns3, wrap: "max-w-5xl w-full mx-auto px-10" },
-  { id: "full",    label: "Full",    icon: Columns4, wrap: "w-full px-16" },
+  { id: "wide",    label: "Wide",    icon: Columns3, wrap: "max-w-[58rem] w-full mx-auto px-10" },
+  { id: "full",    label: "Full",    icon: Columns4, wrap: "w-full mx-auto px-4" },
 ] as const;
 
 type DocWidthId = (typeof DOC_WIDTHS)[number]["id"];
