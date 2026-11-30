@@ -2059,6 +2059,12 @@ function RichDetail({
       console.error("[abba] updateFrontmatter failed:", e));
   };
 
+  const toggleLock = async () => {
+    const next = !noteLocked;
+    setNoteLocked(next);
+    await noteBodyRef.current?.updateFrontmatter({ locked: next ? true : undefined });
+  };
+
   const handleTitleChange = (v: string) => {
     setTitle(v); onUpdate({ title: v }); writeFm({ title: v });
   };
@@ -2968,12 +2974,6 @@ function SermonDetail({
     setLinkDraft(""); setSavingLink(false);
   };
   const removeLink = (id: string) => onUpdate({ links: sermon.links.filter((l) => l.id !== id) });
-
-  const toggleLock = async () => {
-    const next = !noteLocked;
-    setNoteLocked(next);
-    await noteBodyRef.current?.updateFrontmatter({ locked: next ? true : undefined });
-  };
 
   const dateValue = (() => {
     if (!sermon.date) return "";
