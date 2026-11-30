@@ -1,5 +1,5 @@
 // src/JournalView.tsx
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ChevronLeft, ChevronRight, CalendarDays, Pencil, BookOpen,
@@ -223,6 +223,7 @@ export default function JournalView({
   const [coverTextShadow, setCoverTextShadow] = useState(true);
   const [coverReady, setCoverReady] = useState(false);
   const [iconAnchor, setIconAnchor] = useState<Anchor>("in");
+  const [iconPreset, setIconPreset] = useState<"left" | "right" | "custom">("custom");
   const [iconX, setIconX] = useState(8);
   const [iconY, setIconY] = useState(50);
   const [titleAnchor, setTitleAnchor] = useState<Anchor>("in");
@@ -296,6 +297,8 @@ export default function JournalView({
   const widthMenuRef = useRef<HTMLButtonElement>(null);
   const iconAnchorRef = useRef<HTMLButtonElement | null>(null);
   const iconPickerRef = useRef<HTMLDivElement | null>(null);
+  const titleMeasureRef = useRef<HTMLSpanElement>(null);
+  const [titleTextWidth, setTitleTextWidth] = useState(0);
 
   const year = date.getFullYear();
   const month = date.getMonth();
@@ -394,6 +397,7 @@ useEffect(() => {
     setIconMenu(null); setTitleMenu(null); setDragStart(null);
     setPropertiesOpen(false); setSourceOpen(false); setSourceDraft("");
     setNoteImages([]); setNoteImagesLoading(false);
+    setNoteLocked(false);
   }, [currentPath]);
 
   useEffect(() => {
@@ -423,6 +427,7 @@ useEffect(() => {
           setCreatedAt((frontmatter.created as string) || "");
           setModifiedAt((frontmatter.modified as string) || "");
           setNoteEncrypted(frontmatter.encrypted === true);
+          setNoteLocked(frontmatter.locked === true);
         } catch (err) { console.error("[journal] sync failed:", err); }
       })();
     };
@@ -441,6 +446,7 @@ useEffect(() => {
         setCreatedAt((frontmatter.created as string) || "");
         setModifiedAt((frontmatter.modified as string) || "");
         setNoteEncrypted(frontmatter.encrypted === true);
+        setNoteLocked(frontmatter.locked === true);
       } catch {}
     };
     window.addEventListener("focus", onFocus);
@@ -497,6 +503,26 @@ useEffect(() => {
       document.body.style.userSelect = "";
     };
   }, [pickerResizing]);
+
+  useLayoutEffect(() => {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (context) {
+      // text-4xl is 36px, font-bold is 700 weight
+      const weight = "700";
+      const size = "36px";
+      // Canvas doesn't understand "inherit", so we give it a real fallback
+      const actualFont = fontStack === "inherit" ? "ui-sans-serif, system-ui, sans-serif" : fontStack;
+      const font = `${titleFont === "italic" ? "italic " : ""}${weight} ${size} ${actualFont}`;
+      context.font = font;
+      const text = title || "Untitled Note";
+      const metrics = context.measureText(text);
+
+      // Subtract for tracking-tight (-0.025em) and add for px-2 padding
+      const trackingOffset = text.length * (36 * 0.025);
+      setTitleTextWidth(metrics.width - trackingOffset + 16);
+    }
+  }, [title, fontStack, titleFont]);
 
   useEffect(() => {
     if (!coverPickerOpen) return;
@@ -910,11 +936,12 @@ useEffect(() => {
   };
 
   const updateIconPos = (patch: {
-    iconX?: number; iconY?: number; iconAnchor?: Anchor;
+    iconX?: number; iconY?: number; iconAnchor?: Anchor; iconPreset?: "left" | "right" | "custom";
   }) => {
     if (patch.iconX !== undefined) setIconX(patch.iconX);
     if (patch.iconY !== undefined) setIconY(patch.iconY);
     if (patch.iconAnchor !== undefined) setIconAnchor(patch.iconAnchor);
+    if (patch.iconPreset !== undefined) setIconPreset(patch.iconPreset);
     noteBodyRef.current?.updateFrontmatter(patch);
   };
 
@@ -1071,26 +1098,57 @@ useEffect(() => {
     />
   ) : null;
 
+  const renderGroupedHeader = (_zone: Anchor) => null;
+
   const renderIconInZone = (zone: Anchor) => {
     if (!showHeaderIcon) return null;
     if (iconAnchor !== zone) return null;
     if (!icon && noteMode !== "edit") return null;
+
+    const useSidePreset =
+    iconAnchor === "in" &&
+    iconAnchor === titleAnchor &&
+    iconPreset !== "custom";
+
+    if (useSidePreset) {
+      const isLeft = iconPreset === "left";
+      const gap = 10; // Snug, but still room to breathe
+      // Clamp exactly to the inner edge of the input's px-2 padding
+      const maxHalfWidth = "calc(min(40%, 24rem) - 8px)";
+      const dist = `min(${titleTextWidth / 2}px, ${maxHalfWidth})`;
+      return (
+        <div
+        className="absolute z-10"
+        style={{
+          left: isLeft
+          ? `calc(${titleX}% - ${dist} - ${gap}px)`
+          : `calc(${titleX}% + ${dist} + ${gap}px)`,
+              top: `${titleY}%`,
+              transform: isLeft ? "translate(-100%, -50%)" : "translate(0, -50%)",
+        }}
+        >
+        {icon ? iconEl : addIconEl}
+        </div>
+      );
+    }
+
     return (
       <div className="absolute z-10" style={{
         left: `${iconX}%`, top: `${iconY}%`,
         transform: "translate(-50%, -50%)",
       }}>
-        {icon ? iconEl : addIconEl}
+      {icon ? iconEl : addIconEl}
       </div>
     );
   };
 
   const renderTitleInZone = (zone: Anchor) => {
     if (titleAnchor !== zone) return null;
+
     return (
       <div className="absolute z-[5]" style={{
         left: `${titleX}%`, top: `${titleY}%`,
-        transform: "translate(-50%, -50%)",
+        transform: `translate(${titleX < 15 ? "0" : titleX > 85 ? "-100" : "-50"}%, ${titleY < 20 ? "0" : titleY > 80 ? "-100" : "-50"}%)`,
         width: "80%", maxWidth: "48rem",
       }}>
         {titleInputEl}
@@ -1435,12 +1493,12 @@ useEffect(() => {
         <div className="flex-1 overflow-y-auto">
           {currentPath && (
             <>
-              {hasAboveContent && (
-                <div className="relative w-full h-20">
-                  {renderIconInZone("above")}
-                  {renderTitleInZone("above")}
-                </div>
-              )}
+            {hasAboveContent && (
+              <div className="relative w-full h-20">
+              {renderIconInZone("above")}
+              {renderTitleInZone("above")}
+              </div>
+            )}
 
               {showCoverStrip && (
                 <div className={`relative w-full ${coverStripHeight} mb-2`}>
@@ -1484,6 +1542,7 @@ useEffect(() => {
                     </>
                   )}
 
+                  {renderGroupedHeader("in")}
                   {renderIconInZone("in")}
                   {renderTitleInZone("in")}
 
@@ -1522,6 +1581,7 @@ useEffect(() => {
 
               {hasBelowContent && (
                 <div className="relative w-full h-20">
+                  {renderGroupedHeader("below")}
                   {renderIconInZone("below")}
                   {renderTitleInZone("below")}
                 </div>
@@ -1573,6 +1633,7 @@ useEffect(() => {
                     setCoverFeather(typeof fm.coverFeather === "number" ? fm.coverFeather : 0);
                     setCoverTextShadow(fm.coverTextShadow !== false);
                     setIconAnchor(((fm.iconAnchor as Anchor) || "in"));
+                    setIconPreset((fm.iconPreset as any) || "custom");
                     setIconX(typeof fm.iconX === "number" ? fm.iconX : 8);
                     setIconY(typeof fm.iconY === "number" ? fm.iconY : 50);
                     setTitleAnchor(((fm.titleAnchor as Anchor) || "in"));
@@ -1819,10 +1880,37 @@ useEffect(() => {
                 Shared with the sidebar — toggling only hides it here.
               </p>
               <AnchorPicker value={iconAnchor} onChange={(a) => updateIconPos({ iconAnchor: a })} />
-              <div className="mt-3 space-y-2">
-                <SliderRow label="Horizontal" value={iconX} min={0} max={100} unit="%" onChange={(v) => updateIconPos({ iconX: v })} />
-                <SliderRow label="Vertical" value={iconY} min={0} max={100} unit="%" onChange={(v) => updateIconPos({ iconY: v })} />
-              </div>
+
+              {iconAnchor === "in" ? (
+                <div className="mt-3">
+                  <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-1.5">Position relative to title</div>
+                  <div className="flex gap-1 bg-[#0f1315] border border-[#30363d] rounded p-0.5 mb-2">
+                    <button type="button" onClick={() => updateIconPos({ iconPreset: "left" })}
+                      className={`flex-1 py-1 text-[11px] rounded transition-colors ${iconPreset === "left" ? "bg-[#2a3136] text-gray-100" : "text-gray-400 hover:text-gray-200"}`}>
+                      Left
+                    </button>
+                    <button type="button" onClick={() => updateIconPos({ iconPreset: "right" })}
+                      className={`flex-1 py-1 text-[11px] rounded transition-colors ${iconPreset === "right" ? "bg-[#2a3136] text-gray-100" : "text-gray-400 hover:text-gray-200"}`}>
+                      Right
+                    </button>
+                    <button type="button" onClick={() => updateIconPos({ iconPreset: "custom" })}
+                      className={`flex-1 py-1 text-[11px] rounded transition-colors ${iconPreset === "custom" ? "bg-[#2a3136] text-gray-100" : "text-gray-400 hover:text-gray-200"}`}>
+                      Custom
+                    </button>
+                  </div>
+                  {iconPreset === "custom" && (
+                    <div className="space-y-2">
+                      <SliderRow label="Horizontal" value={iconX} min={0} max={100} unit="%" onChange={(v) => updateIconPos({ iconX: v, iconPreset: "custom" })} />
+                      <SliderRow label="Vertical" value={iconY} min={0} max={100} unit="%" onChange={(v) => updateIconPos({ iconY: v, iconPreset: "custom" })} />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-3 space-y-2">
+                  <SliderRow label="Horizontal" value={iconX} min={0} max={100} unit="%" onChange={(v) => updateIconPos({ iconX: v })} />
+                  <SliderRow label="Vertical" value={iconY} min={0} max={100} unit="%" onChange={(v) => updateIconPos({ iconY: v })} />
+                </div>
+              )}
             </div>
 
             <div className="border-t border-[#2a3136] pt-3">

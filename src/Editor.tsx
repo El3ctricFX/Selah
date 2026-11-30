@@ -1,5 +1,5 @@
 // src/Editor.tsx
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ForceReadContext } from "./paneContext";
 import { createPortal } from "react-dom";
 import { rename, readTextFile, readDir } from "@tauri-apps/plugin-fs";
@@ -183,6 +183,7 @@ export default function Editor({
   const [coverTextShadow, setCoverTextShadow] = useState(true);
   const [coverReady, setCoverReady] = useState(false);
   const [iconAnchor, setIconAnchor] = useState<Anchor>("in");
+  const [iconPreset, setIconPreset] = useState<"left" | "right" | "custom">("custom");
   const [iconX, setIconX] = useState(8);
   const [iconY, setIconY] = useState(50);
   const [titleAnchor, setTitleAnchor] = useState<Anchor>("in");
@@ -260,6 +261,8 @@ export default function Editor({
   const widthMenuRef = useRef<HTMLDivElement>(null);
   const iconAnchorRef = useRef<HTMLButtonElement | null>(null);
   const iconPickerRef = useRef<HTMLDivElement | null>(null);
+  const titleMeasureRef = useRef<HTMLSpanElement>(null);
+  const [titleTextWidth, setTitleTextWidth] = useState(0);
 
   const isYear = isYearNote(activeNote.name);
   const hasCover = coverType === "color" || coverType === "image";
@@ -355,6 +358,7 @@ export default function Editor({
     setCoverUrlDraft(""); setIconMenu(null); setTitleMenu(null); setDragStart(null);
     setPropertiesOpen(false); setSourceOpen(false); setSourceDraft("");
     setNoteImages([]); setNoteImagesLoading(false);
+    setNoteLocked(false);
 
     (async () => {
       try {
@@ -375,6 +379,7 @@ export default function Editor({
         setCoverFeather(typeof frontmatter.coverFeather === "number" ? frontmatter.coverFeather : 0);
         setCoverTextShadow(frontmatter.coverTextShadow !== false);
         setIconAnchor((frontmatter.iconAnchor as Anchor) || "in");
+        setIconPreset((frontmatter.iconPreset as any) || "custom");
         setIconX(typeof frontmatter.iconX === "number" ? frontmatter.iconX : 8);
         setIconY(typeof frontmatter.iconY === "number" ? frontmatter.iconY : 50);
         setTitleAnchor((frontmatter.titleAnchor as Anchor) || "in");
@@ -385,6 +390,7 @@ export default function Editor({
         setProxiesOn(frontmatter.proxies === true);
         setProxyPref(activeNote.path, frontmatter.proxies === true);
         setShowModifiedAt(frontmatter.freezeModified !== true);
+        setNoteLocked(frontmatter.locked === true);
         if (entryMode) {
           setTitle((frontmatter.title as string) || "");
           setEntryDate(typeof frontmatter.date === "string" ? frontmatter.date.slice(0, 10) : "");
@@ -433,6 +439,7 @@ export default function Editor({
           setCoverOverlayOpacity(typeof frontmatter.coverOverlayOpacity === "number" ? frontmatter.coverOverlayOpacity : 0);
           setTitleColor((frontmatter.titleColor as string) || "");
           setShowModifiedAt(frontmatter.freezeModified !== true);
+          setNoteLocked(frontmatter.locked === true);
           setTags(tagsFromFrontmatter(frontmatter));
           setCreatedAt(frontmatter.created ? new Date(frontmatter.created).toLocaleString("en-US", { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : "");
           if (entryMode) {
@@ -459,6 +466,7 @@ export default function Editor({
         setCoverOverlayOpacity(typeof frontmatter.coverOverlayOpacity === "number" ? frontmatter.coverOverlayOpacity : 0);
         setTitleColor((frontmatter.titleColor as string) || "");
         setShowModifiedAt(frontmatter.freezeModified !== true);
+        setNoteLocked(frontmatter.locked === true);
         setTags(tagsFromFrontmatter(frontmatter));
         setCreatedAt(frontmatter.created ? new Date(frontmatter.created).toLocaleString("en-US", { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : "");
       } catch {}
@@ -514,6 +522,26 @@ export default function Editor({
       document.body.style.userSelect = "";
     };
   }, [pickerResizing]);
+
+  useLayoutEffect(() => {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (context) {
+      // text-4xl is 36px, font-bold is 700 weight
+      const weight = "700";
+      const size = "36px";
+      // Canvas doesn't understand "inherit", so we give it a real fallback
+      const actualFont = fontStack === "inherit" ? "ui-sans-serif, system-ui, sans-serif" : fontStack;
+      const font = `${titleFont === "italic" ? "italic " : ""}${weight} ${size} ${actualFont}`;
+      context.font = font;
+      const text = title || (entryMode ? "Untitled entry" : "Untitled Note");
+      const metrics = context.measureText(text);
+
+      // Subtract for tracking-tight (-0.025em) and add for px-2 padding
+      const trackingOffset = text.length * (36 * 0.025);
+      setTitleTextWidth(metrics.width - trackingOffset + 16);
+    }
+  }, [title, fontStack, titleFont, entryMode]);
 
   useEffect(() => {
     if (!coverPickerOpen) return;
@@ -815,10 +843,11 @@ export default function Editor({
     }
   };
 
-  const updateIconPos = (patch: { iconX?: number; iconY?: number; iconAnchor?: Anchor }) => {
+  const updateIconPos = (patch: { iconX?: number; iconY?: number; iconAnchor?: Anchor; iconPreset?: "left" | "right" | "custom" }) => {
     if (patch.iconX !== undefined) setIconX(patch.iconX);
     if (patch.iconY !== undefined) setIconY(patch.iconY);
     if (patch.iconAnchor !== undefined) setIconAnchor(patch.iconAnchor);
+    if (patch.iconPreset !== undefined) setIconPreset(patch.iconPreset);
     noteBodyRef.current?.updateFrontmatter(patch);
   };
 
@@ -1126,8 +1155,36 @@ export default function Editor({
     if (!showHeaderIcon) return null;
     if (iconAnchor !== zone) return null;
     if (!icon && mode !== "edit") return null;
+
+    const useSidePreset =
+      iconAnchor === "in" &&
+      iconAnchor === titleAnchor &&
+      iconPreset !== "custom";
+
+    if (useSidePreset) {
+      const isLeft = iconPreset === "left";
+      const gap = 10; // Snug, but still room to breathe
+      // Clamp exactly to the inner edge of the input's px-2 padding
+      const maxHalfWidth = "calc(min(40%, 24rem) - 8px)";
+      const dist = `min(${titleTextWidth / 2}px, ${maxHalfWidth})`;
+      return (
+        <div
+          className="absolute z-10"
+          style={{
+            left: isLeft
+              ? `calc(${titleX}% - ${dist} - ${gap}px)`
+              : `calc(${titleX}% + ${dist} + ${gap}px)`,
+            top: `${titleY}%`,
+            transform: isLeft ? "translate(-100%, -50%)" : "translate(0, -50%)",
+          }}
+        >
+          {icon ? iconEl : addIconEl}
+        </div>
+      );
+    }
+
     return (
-      <div className="absolute z-10" style={{ left: `${iconX}%`, top: `${iconY}%`, transform: "translate(-50%, -50%)" }}>
+      <div className="absolute z-10" style={{ left: `${iconX}%`, top: `${iconY}%`, transform: `translate(${iconX < 10 ? "0" : iconX > 90 ? "-100" : "-50"}%, ${iconY < 20 ? "0" : iconY > 80 ? "-100" : "-50"}%)` }}>
         {icon ? iconEl : addIconEl}
       </div>
     );
@@ -1136,7 +1193,7 @@ export default function Editor({
   const renderTitleInZone = (zone: Anchor) => {
     if (titleAnchor !== zone) return null;
     return (
-      <div className="absolute z-[5]" style={{ left: `${titleX}%`, top: `${titleY}%`, transform: "translate(-50%, -50%)", width: "80%", maxWidth: "48rem" }}>
+      <div className="absolute z-[5]" style={{ left: `${titleX}%`, top: `${titleY}%`, transform: `translate(${titleX < 15 ? "0" : titleX > 85 ? "-100" : "-50"}%, ${titleY < 20 ? "0" : titleY > 80 ? "-100" : "-50"}%)`, width: "80%", maxWidth: "48rem" }}>
         <div>
           {titleInputEl}
         </div>
@@ -1146,6 +1203,7 @@ export default function Editor({
 
   return (
     <div className="w-full h-full bg-[#0f1315] text-gray-200 overflow-y-auto flex flex-col">
+
       {modal}
       {encModal && (
         <PasswordModal
@@ -1515,10 +1573,37 @@ export default function Editor({
                 </button>
               </div>
               <AnchorPicker value={iconAnchor} onChange={(a) => updateIconPos({ iconAnchor: a })} />
-              <div className="mt-3 space-y-2">
-                <SliderRow label="Horizontal" value={iconX} min={0} max={100} unit="%" onChange={(v) => updateIconPos({ iconX: v })} />
-                <SliderRow label="Vertical" value={iconY} min={0} max={100} unit="%" onChange={(v) => updateIconPos({ iconY: v })} />
-              </div>
+
+              {iconAnchor === "in" ? (
+                <div className="mt-3">
+                  <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-1.5">Position relative to title</div>
+                  <div className="flex gap-1 bg-[#0f1315] border border-[#30363d] rounded p-0.5 mb-2">
+                    <button type="button" onClick={() => updateIconPos({ iconPreset: "left" })}
+                      className={`flex-1 py-1 text-[11px] rounded transition-colors ${iconPreset === "left" ? "bg-[#2a3136] text-gray-100" : "text-gray-400 hover:text-gray-200"}`}>
+                      Left
+                    </button>
+                    <button type="button" onClick={() => updateIconPos({ iconPreset: "right" })}
+                      className={`flex-1 py-1 text-[11px] rounded transition-colors ${iconPreset === "right" ? "bg-[#2a3136] text-gray-100" : "text-gray-400 hover:text-gray-200"}`}>
+                      Right
+                    </button>
+                    <button type="button" onClick={() => updateIconPos({ iconPreset: "custom" })}
+                      className={`flex-1 py-1 text-[11px] rounded transition-colors ${iconPreset === "custom" ? "bg-[#2a3136] text-gray-100" : "text-gray-400 hover:text-gray-200"}`}>
+                      Custom
+                    </button>
+                  </div>
+                  {iconPreset === "custom" && (
+                    <div className="space-y-2">
+                      <SliderRow label="Horizontal" value={iconX} min={0} max={100} unit="%" onChange={(v) => updateIconPos({ iconX: v, iconPreset: "custom" })} />
+                      <SliderRow label="Vertical" value={iconY} min={0} max={100} unit="%" onChange={(v) => updateIconPos({ iconY: v, iconPreset: "custom" })} />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-3 space-y-2">
+                  <SliderRow label="Horizontal" value={iconX} min={0} max={100} unit="%" onChange={(v) => updateIconPos({ iconX: v })} />
+                  <SliderRow label="Vertical" value={iconY} min={0} max={100} unit="%" onChange={(v) => updateIconPos({ iconY: v })} />
+                </div>
+              )}
             </div>
             <div className="border-t border-[#2a3136] pt-3">
               <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-2 flex items-center gap-1.5"><TypeIcon size={10} /> Title</div>
