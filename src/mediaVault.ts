@@ -10,6 +10,10 @@ export const THUMB_DIR = "thumb"; // proxy/thumb/<name>.webp, 640px
 const OLD_LAYOUT_DIRS = ["originals", "previews", "proxy videos"];
 const IMAGE_CONVERTIBLE_RE = /\.(png|jpe?g|avif|bmp|tiff?)$/i;
 
+// Names of every assets/<folder>/ that any note mentions. Filled during
+// auditVault so a folder used by a *different* note is never "orphaned".
+let referencedAssetFolders: Set<string> | null = null;
+
 export interface BrokenRef {
   notePath: string;
   noteBase: string;
@@ -412,7 +416,13 @@ export async function auditVault(vaultPath: string): Promise<VaultReport> {
       await auditNote(full, e.name, report);
     }
   };
+  referencedAssetFolders = new Set<string>();
   await walk(vaultPath, 0);
+  const refd = referencedAssetFolders;
+  referencedAssetFolders = null;
+  report.orphanedAssetFolders = report.orphanedAssetFolders.filter(
+    (o) => !refd.has(o.noteBase.normalize("NFC"))
+  );
 
   // Scan for orphaned folders (both missing plugins and leftovers)
   try {
@@ -496,9 +506,17 @@ async function auditNote(
 
   let raw: string;
   try { raw = await readTextFile(notePath); } catch { return; }
+  if (referencedAssetFolders) {
+    const hay = raw + "\n" + safeDecode(raw);
+    const refRe = /assets\/([^\/"'<>\n]+)\//g;
+    let rm: RegExpExecArray | null;
+    while ((rm = refRe.exec(hay)) !== null) {
+      referencedAssetFolders.add(rm[1].normalize("NFC"));
+    }
+  }
   const { frontmatter, body } = parseNoteFile(raw);
-  if (frontmatter.encrypted === true) return; // body is encrypted, so asset usage can't be known
-  if (frontmatter.encrypted === true) return; // body is encrypted, so asset usage can't be known
+  if (frontmatter.encrypted === true || frontmatter.locked === true) return;
+  if (frontmatter.encrypted === true || frontmatter.locked === true) return;
   const refs = extractRefs(body, frontmatter as Record<string, unknown>);
 
   const topFiles = new Map<string, number>();   // name -> bytes

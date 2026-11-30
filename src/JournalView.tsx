@@ -19,7 +19,7 @@ import EmojiPicker, { Theme, EmojiStyle } from "emoji-picker-react";
 import NoteBody, { type NoteBodyHandle } from "./NoteBody";
 import JournalTimeline from "./JournalTimeline";
 import PhotoLightbox from "./PhotoLightbox";
-import { Lock } from "lucide-react";
+import { Lock, Unlock } from "lucide-react";
 import { useEncryptionFeature, encryptNoteFile, decryptNoteFile } from "./noteCrypto";
 import PasswordModal from "./PasswordModal";
 import ThumbImg from "./ThumbImg";
@@ -191,7 +191,9 @@ export default function JournalView({
   const currentPath =
     mode === "day" ? dayPath : mode === "month" ? monthPath : yearPath;
 
-  const { mode: noteMode, toggle: toggleNoteMode } = useNoteMode();
+  const { mode: rawNoteMode, toggle: toggleNoteMode } = useNoteMode();
+  const [noteLocked, setNoteLocked] = useState(false);
+  const noteMode = noteLocked ? ("read" as const) : rawNoteMode;
   const paneActive = usePaneActive();
   const paneActiveRef = useRef(paneActive);
   paneActiveRef.current = paneActive;
@@ -747,6 +749,12 @@ useEffect(() => {
   const applyIcon = async (newIcon: string) => {
     setIcon(newIcon); setIconPickerOpen(false); setIconMenu(null);
     await noteBodyRef.current?.updateFrontmatter({ icon: newIcon });
+  };
+
+  const toggleLock = async () => {
+    const next = !noteLocked;
+    setNoteLocked(next);
+    await noteBodyRef.current?.updateFrontmatter({ locked: next ? true : undefined });
   };
 
   const toggleShowHeaderIcon = () => {
@@ -1345,6 +1353,11 @@ useEffect(() => {
                   </>
                 )}
 
+                <button onClick={toggleLock}
+                  className={`flex items-center justify-center w-7 h-7 rounded hover:bg-[#1e2327] transition-colors cursor-pointer flex-shrink-0 ${noteLocked ? "text-amber-400" : "text-gray-400 hover:text-gray-100"}`}
+                  title={noteLocked ? "Locked. Click to unlock" : "Lock this note (read-only, hidden from cleanup)"}>
+                  {noteLocked ? <Lock size={15} /> : <Unlock size={15} />}
+                </button>
                 <button onClick={toggleNoteMode}
                   className="flex items-center justify-center w-7 h-7 rounded text-gray-400 hover:text-gray-100 hover:bg-[#1e2327] transition-colors cursor-pointer flex-shrink-0"
                   title={noteMode === "edit" ? "Read mode" : "Edit mode"}>
@@ -1569,6 +1582,7 @@ useEffect(() => {
                     setDocWidth(((fm.docWidth as string) as DocWidthId) || "default");
                     setProxiesOn(fm.proxies === true);
                     setNoteEncrypted(fm.encrypted === true);
+                    setNoteLocked(fm.locked === true);
                     if (currentPath) setProxyPref(currentPath, fm.proxies === true);
                     setCreatedAt((fm.created as string) || "");
                     setModifiedAt((fm.modified as string) || "");

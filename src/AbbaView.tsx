@@ -32,7 +32,7 @@ import {
 import { parseNoteFile, serializeNoteFile } from "./noteFormat";
 import { moveToTrash } from "./trash";
 import { getDefaultTemplateBody } from "./templates";
-import { Lock } from "lucide-react";
+import { Lock, Unlock } from "lucide-react";
 import { useEncryptionFeature, encryptNoteFile, decryptNoteFile } from "./noteCrypto";
 import PasswordModal from "./PasswordModal";
 
@@ -1989,7 +1989,7 @@ function NotePickerModal({
 type RichKind = "prayers" | "testimonies" | "events" | "studies";
 
 function RichDetail({
-  kind, entry, abbaDir, isEdit, onBack, onUpdate, onDelete,
+  kind, entry, abbaDir, isEdit: parentIsEdit, onBack, onUpdate, onDelete,
   linkedAbs, onOpenLinked,
   fetchLinkMeta, onImageClick,
   vaultPath, onOpenNoteByPath,
@@ -2009,6 +2009,8 @@ function RichDetail({
   onOpenNoteByPath?: (path: string) => void;
 }) {
   const { mode, toggle, setMode } = useNoteMode();
+  const [noteLocked, setNoteLocked] = useState(false);
+  const isEdit = parentIsEdit && !noteLocked;
   const noteBodyRef = useRef<NoteBodyHandle>(null);
   const [ready, setReady] = useState(false);
   const [path, setPath] = useState<string | null>(null);
@@ -2068,6 +2070,12 @@ function RichDetail({
   };
   const handleTopicChange = (v: string) => {
     setTopic(v); onUpdate({ topic: v }); writeFm({ topic: v });
+  };
+
+  const toggleLock = async () => {
+    const next = !noteLocked;
+    setNoteLocked(next);
+    await noteBodyRef.current?.updateFrontmatter({ locked: next ? true : undefined });
   };
 
   const dateValue = (() => {
@@ -2145,13 +2153,22 @@ function RichDetail({
               className="text-gray-500 hover:text-red-400 p-1.5 rounded transition-colors"
               title="Delete"><Trash2 size={14} /></button>
           )}
+          <button
+            type="button"
+            onClick={toggleLock}
+            className={`flex items-center justify-center w-7 h-7 rounded transition-colors cursor-pointer hover:bg-[#1e2327] ${noteLocked ? "text-amber-400" : "text-gray-400 hover:text-gray-100"}`}
+            title={noteLocked ? "Locked. Click to unlock" : "Lock this note (read-only, hidden from cleanup)"}
+          >
+            {noteLocked ? <Lock size={15} /> : <Unlock size={15} />}
+          </button>
           <span className="text-[10px] uppercase tracking-wider text-gray-500">
-            {mode === "edit" ? "Editing" : "Reading"}
+            {isEdit ? "Editing" : "Reading"}
           </span>
           <button type="button" onClick={toggle}
-            className="flex items-center justify-center w-7 h-7 rounded text-gray-400 hover:text-gray-100 hover:bg-[#1e2327] transition-colors cursor-pointer"
-            title={mode === "edit" ? "Switch to read mode (Ctrl+E)" : "Switch to edit mode (Ctrl+E)"}>
-            {mode === "edit" ? <BookOpen size={15} /> : <Pencil size={15} />}
+            disabled={noteLocked}
+            className={`flex items-center justify-center w-7 h-7 rounded transition-colors cursor-pointer ${noteLocked ? "opacity-50 cursor-not-allowed" : "text-gray-400 hover:text-gray-100 hover:bg-[#1e2327]"}`}
+            title={isEdit ? "Switch to read mode (Ctrl+E)" : "Switch to edit mode (Ctrl+E)"}>
+            {isEdit ? <BookOpen size={15} /> : <Pencil size={15} />}
           </button>
         </div>
       </div>
@@ -2287,6 +2304,7 @@ function RichDetail({
             if (typeof fm.created === "string") setCreated(fm.created);
             if (typeof fm.modified === "string") setModified(fm.modified);
             setNoteEncrypted(fm.encrypted === true);
+            setNoteLocked(fm.locked === true);
           }}
           onSaved={() => setModified(new Date().toISOString())}
           onImageClick={onImageClick}
@@ -2956,6 +2974,12 @@ function SermonDetail({
     setLinkDraft(""); setSavingLink(false);
   };
   const removeLink = (id: string) => onUpdate({ links: sermon.links.filter((l) => l.id !== id) });
+
+  const toggleLock = async () => {
+    const next = !noteLocked;
+    setNoteLocked(next);
+    await noteBodyRef.current?.updateFrontmatter({ locked: next ? true : undefined });
+  };
 
   const dateValue = (() => {
     if (!sermon.date) return "";

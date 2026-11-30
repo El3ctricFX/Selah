@@ -106,7 +106,7 @@ import SpellSuggestions, {
 } from "./spellcheck/SpellSuggestions";
 import { getPluginSlashItems, getPluginBlockSpecs } from "./plugins";
 import { useNoteMode } from "./useNoteMode";
-import { usePaneActive } from "./paneContext";
+import { usePaneActive, ForceReadContext } from "./paneContext";
 import { useTheme } from "./theme";
 import { NoteContext } from "./NoteContext";
 import ImageEditorModal from "./ImageEditorModal";
@@ -876,7 +876,9 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
     const undoRedoClearRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const loadedDocFingerprintRef = useRef<string | null>(null);
 
-    const { mode } = useNoteMode();
+    const { mode: rawMode } = useNoteMode();
+    const [noteLocked, setNoteLocked] = useState(false);
+    const mode = noteLocked ? ("read" as const) : rawMode;
     const { theme } = useTheme();
     const bnTheme: "light" | "dark" = theme.mode === "light" ? "light" : "dark";
 
@@ -2901,6 +2903,7 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
         }
         const { frontmatter: onDisk, body } = parseNoteFile(raw);
         const merged: Frontmatter = { ...onDisk, ...patch };
+        if ("locked" in patch) setNoteLocked(patch.locked === true);
         if (merged.freezeModified !== true) merged.modified = new Date().toISOString();
         for (const k of Object.keys(merged)) {
           if (merged[k] === "" || merged[k] === undefined || merged[k] === null) {
@@ -3694,6 +3697,7 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
           }
           lockedRef.current = false;
           if (isMounted) setLocked(null);
+          if (isMounted) setNoteLocked(frontmatter.locked === true);
           frontmatterRef.current = frontmatter;
           onFrontmatterLoaded?.(frontmatter);
           onWordCountChange?.(countWords(body));
@@ -4852,6 +4856,7 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
     imageMenu.previewWidth > 0;
 
     return (
+      <ForceReadContext.Provider value={mode === "read"}>
       <NoteContext.Provider value={noteContextValue}>
       {spellSuggestions && (
         <SpellSuggestions
@@ -5774,6 +5779,7 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
         />
       )}
       </NoteContext.Provider>
+      </ForceReadContext.Provider>
     );
   }
 );

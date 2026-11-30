@@ -17,7 +17,7 @@ import EmojiPicker, { Theme, EmojiStyle } from "emoji-picker-react";
 
 import NoteBody, { type NoteBodyHandle } from "./NoteBody";
 import PhotoLightbox from "./PhotoLightbox";
-import { Lock } from "lucide-react";
+import { Lock, Unlock } from "lucide-react";
 import { useEncryptionFeature, encryptNoteFile, decryptNoteFile } from "./noteCrypto";
 import PasswordModal from "./PasswordModal";
 import { useNoteMode } from "./useNoteMode";
@@ -155,7 +155,9 @@ export default function Editor({
   const [modifiedAt, setModifiedAt] = useState<string>(new Date().toLocaleString("en-US", { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
   const [createdAt, setCreatedAt] = useState<string>("");
   const [wordCount, setWordCount] = useState(0);
-  const { mode, toggle } = useNoteMode();
+  const { mode: rawMode, toggle } = useNoteMode();
+  const [noteLocked, setNoteLocked] = useState(false);
+  const mode = noteLocked ? ("read" as const) : rawMode;
   const { modal, confirmAsync } = useModal();
   const noteBodyRef = useRef<NoteBodyHandle>(null);
 
@@ -781,6 +783,12 @@ export default function Editor({
     await noteBodyRef.current?.updateFrontmatter({ coverTextShadow: next });
   };
 
+  const toggleLock = async () => {
+    const next = !noteLocked;
+    setNoteLocked(next);
+    await noteBodyRef.current?.updateFrontmatter({ locked: next ? true : undefined });
+  };
+
   const toggleShowModifiedAt = async () => {
     const next = !showModifiedAt;
     setShowModifiedAt(next);
@@ -1265,6 +1273,13 @@ export default function Editor({
           </button>
             </>
           )}
+          <button
+            onClick={toggleLock}
+            className={`flex items-center justify-center w-8 h-8 rounded transition-colors cursor-pointer hover:bg-[#1e2327] ${noteLocked ? "text-amber-400" : "text-gray-400 hover:text-gray-100"}`}
+            title={noteLocked ? "Locked. Click to unlock" : "Lock this note (read-only, hidden from cleanup)"}
+          >
+            {noteLocked ? <Lock size={16} /> : <Unlock size={16} />}
+          </button>
           <button onClick={toggle} className="flex items-center justify-center w-8 h-8 rounded text-gray-400 hover:text-gray-100 hover:bg-[#1e2327] transition-colors cursor-pointer" title={mode === "edit" ? "Switch to read mode (Ctrl+E)" : "Switch to edit mode (Ctrl+E)"}>
             {mode === "edit" ? <BookOpen size={16} /> : <Pencil size={16} />}
           </button>
@@ -1415,6 +1430,7 @@ export default function Editor({
               setDocWidth(((fm.docWidth as string) as DocWidthId) || "default");
               setProxiesOn(fm.proxies === true);
               setNoteEncrypted(fm.encrypted === true);
+              setNoteLocked(fm.locked === true);
               setProxyPref(activeNote.path, fm.proxies === true);
               setShowModifiedAt(fm.freezeModified !== true);
               setCreatedAt(fm.created ? new Date(fm.created).toLocaleString("en-US", { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : "");
