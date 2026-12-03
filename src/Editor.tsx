@@ -9,7 +9,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import {
   Pencil, BookOpen, Image as ImageIcon, Smile, X, Palette,
   Type as TypeIcon, Sparkles, Sliders, Move, Trash2,
-  Columns2, Columns3, Columns4, Square, GripHorizontal,
+  Columns2, Columns3, Columns4, Square, GripHorizontal, RectangleHorizontal,
   ArrowUp, ArrowDown, Minus, Upload, Link as LinkIcon,
   Maximize2, Minimize2, List, Code2, Copy, Check, Plus, Zap, Clock,
 } from "lucide-react";
@@ -112,6 +112,7 @@ const DOC_WIDTHS = [
   { id: "narrow",  label: "Narrow",  icon: Square,   wrap: "max-w-xl w-full mx-auto px-10" },
   { id: "default", label: "Default", icon: Columns2, wrap: "max-w-3xl w-full mx-auto px-10" },
   { id: "wide",    label: "Wide",    icon: Columns3, wrap: "max-w-[58rem] w-full mx-auto px-10" },
+  { id: "xwide",   label: "Extra wide", icon: RectangleHorizontal, wrap: "max-w-[76rem] w-full mx-auto px-8" },
   { id: "full",    label: "Full",    icon: Columns4, wrap: "w-full mx-auto px-4" },
 ] as const;
 

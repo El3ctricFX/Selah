@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import {
   ChevronLeft, ChevronRight, CalendarDays, Pencil, BookOpen,
   Image as ImageIcon, Smile, X, Palette, Trash2, Type as TypeIcon,
-  Sparkles, Sliders, Move, Columns2, Columns3, Columns4, Square,
+  Sparkles, Sliders, Move, Columns2, Columns3, Columns4, Square, RectangleHorizontal,
   GripHorizontal, ArrowUp, ArrowDown, Minus, Upload, Link as LinkIcon,
   List, Code2, Copy, Plus, Check, Maximize2, Minimize2, LayoutGrid, Zap,
 } from "lucide-react";
@@ -139,6 +139,7 @@ const DOC_WIDTHS = [
   { id: "narrow",  label: "Narrow",  icon: Square,   wrap: "max-w-xl w-full mx-auto px-10" },
   { id: "default", label: "Default", icon: Columns2, wrap: "max-w-3xl w-full mx-auto px-10" },
   { id: "wide",    label: "Wide",    icon: Columns3, wrap: "max-w-[58rem] w-full mx-auto px-10" },
+  { id: "xwide",   label: "Extra wide", icon: RectangleHorizontal, wrap: "max-w-[76rem] w-full mx-auto px-8" },
   { id: "full",    label: "Full",    icon: Columns4, wrap: "w-full mx-auto px-4" },
 ] as const;
 
