@@ -9,9 +9,10 @@ import {
   ChevronRight, ChevronDown, Settings, Plus, Pencil, Smile, Trash2,
   CalendarDays, Image as ImageIcon, NotebookText, Check, FileText, FolderPlus, X,
   Tag, PanelLeftClose, Church, Sparkles, Folder, FolderOpen,
-  Sliders, LogOut, Home, Calendar, GripVertical, LayoutGrid,
+  Sliders, LogOut, Home, Calendar, GripVertical, LayoutGrid, ExternalLink,
 } from 'lucide-react';
 import EmojiPicker, { Theme, EmojiStyle } from 'emoji-picker-react';
+import { invoke } from '@tauri-apps/api/core';
 
 import { useModal } from './Modal';
 import { useNoteMode } from './useNoteMode';
@@ -813,6 +814,17 @@ export default function Sidebar(props: SidebarProps) {
                     className="w-full text-left px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center gap-2"
                   >
                     <Sliders size={13} /> <span>Settings</span>
+                  </button>
+                  <button
+                  onClick={() => {
+                    setSettingsMenuOpen(false);
+                    invoke('open_new_window', { vault: vaultPath }).catch((e) =>
+                    console.error('[vault] open_new_window failed:', e)
+                    );
+                  }}
+                  className="w-full text-left px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center gap-2 border-t border-[#2a3136]"
+                  >
+                  <ExternalLink size={13} /> <span>New window</span>
                   </button>
                   <button
                     onClick={() => {

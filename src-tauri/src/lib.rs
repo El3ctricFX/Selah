@@ -675,7 +675,33 @@ fn cancel_map() -> &'static Mutex<HashMap<String, oneshot::Sender<()>>> {
     CANCEL_MAP.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-/// Cancel a running video transcode by its output path. Safe to call
+/// Open another Selah window. If `vault` is given, the new window opens
+/// straight into that vault (read by App.tsx from window.__SELAH_INITIAL_VAULT__).
+/// Must be async: creating windows from a sync command can deadlock on Windows.
+#[tauri::command]
+async fn open_new_window(app: AppHandle, vault: Option<String>) -> Result<(), String> {
+    use tauri::{WebviewUrl, WebviewWindowBuilder};
+
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let label = format!("win-{}", stamp);
+
+    let init = format!(
+        "window.__SELAH_INITIAL_VAULT__ = {};",
+        serde_json::to_string(&vault.unwrap_or_default()).map_err(|e| e.to_string())?
+    );
+
+    WebviewWindowBuilder::new(&app, label, WebviewUrl::App("index.html".into()))
+        .title("Selah")
+        .inner_size(1200.0, 800.0)
+        .initialization_script(&init)
+        .build()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+/// Safe to call
 /// when no transcode is running — returns Ok(false) to tell the caller
 /// nothing was cancelled.
 #[tauri::command]
@@ -952,6 +978,7 @@ pub fn run() {
         cancel_video_transcode,
         read_clipboard_image_png,
         read_clipboard_uri_list,
+        open_new_window,
         fetch_bible_verse
     ])
     .run(tauri::generate_context!())

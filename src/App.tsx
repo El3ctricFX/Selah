@@ -5,6 +5,7 @@ import { readTextFile } from "@tauri-apps/plugin-fs";
 import { writeFileAtomic } from "./safeWrite";
 import { join } from "@tauri-apps/api/path";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { invoke } from "@tauri-apps/api/core";
 import { PanelLeftOpen, Columns2 } from "lucide-react";
 import PaneShell from "./PaneShell";
 import Editor from "./Editor";
@@ -85,7 +86,10 @@ function tabLabel(view: ActiveView): { label: string; icon?: string } {
 }
 
 export default function App() {
-  const [vaultPath, setVaultPath] = useState<string | null>(null);
+  const [vaultPath, setVaultPath] = useState<string | null>(() => {
+    const v = (window as any).__SELAH_INITIAL_VAULT__;
+    return typeof v === "string" && v ? v : null;
+  });
   // ── Split panes ──────────────────────────────────────────────────────
   // `activeView` / `setActiveView` now mean "the FOCUSED pane's view", so
   // every existing call (sidebar clicks, back/forward, etc.) keeps working.
@@ -736,6 +740,20 @@ export default function App() {
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [tabsEnabled, newTab, closeTab, reopenTab, cycleTab]);
+
+  // Ctrl+Shift+N → new window on the current vault.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        invoke("open_new_window", { vault: vaultPath }).catch((err) =>
+        console.error("[app] open_new_window failed:", err)
+        );
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [vaultPath]);
 
   const handleSelectVault = async () => {
     const selected = await open({
