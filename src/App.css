@@ -242,6 +242,14 @@ body.bn-hide-file-toolbar .bn-toolbar {
   width: 100%;
 }
 
+/* Never show the node-selection highlight on a gallery. */
+.bn-block-content[data-content-type="imagegallery"].ProseMirror-selectednode,
+.bn-block-content[data-content-type="imagegallery"] .ProseMirror-selectednode,
+.ProseMirror-selectednode > .bn-block-content[data-content-type="imagegallery"] {
+  outline: none !important;
+  background-color: transparent !important;
+}
+
 html, body, #root {
   background-color: var(--c-bg) !important;
   color: var(--c-text) !important;

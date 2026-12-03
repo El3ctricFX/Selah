@@ -79,7 +79,7 @@ import {
   Maximize2,
   Music,
 } from "lucide-react";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { createCallout } from "./Callout";
 import { Lock } from "lucide-react";
@@ -2812,6 +2812,45 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
 
     // Drop the selection when switching notes.
     useEffect(() => { applySelection([]); }, [path, applySelection]);
+
+    // If an image gallery is left node-selected (it stays "selected" after
+    // you click a cell), clicking anywhere outside it should deselect it.
+    // Bubble phase on purpose: if the click landed on editor text,
+    // ProseMirror has already moved the selection and we do nothing.
+    useEffect(() => {
+      if (!editor) return;
+      const onDown = (e: MouseEvent) => {
+        if (e.button !== 0) return;
+        const t = e.target as HTMLElement | null;
+        if (!t) return;
+        if (t.closest('[data-content-type="imagegallery"]')) return;
+        if (t.closest("[data-gallery-block-id]")) return;
+        try {
+          const tiptap: any = (editor as any)._tiptapEditor;
+          const state = tiptap?.state;
+          const sel = state?.selection;
+          if (!sel?.node || sel.node.type.name !== "imagegallery") return;
+
+          // Find the textblock closest to the gallery and put the cursor there.
+          let best = -1;
+          let bestDist = Infinity;
+          state.doc.descendants((n: any, pos: number) => {
+            if (n.isTextblock) {
+              const d = Math.abs(pos - sel.from);
+              if (d < bestDist) { bestDist = d; best = pos + 1; }
+              return false;
+            }
+          });
+          if (best < 0) return;
+          // Plain dispatch (no scrollIntoView) so the viewport doesn't jump.
+          tiptap.view.dispatch(
+            state.tr.setSelection(TextSelection.create(state.doc, best))
+          );
+        } catch {}
+      };
+      document.addEventListener("mousedown", onDown);
+      return () => document.removeEventListener("mousedown", onDown);
+    }, [editor]);
 
     // Close the right-click selection menu when clicking outside
     useEffect(() => {
