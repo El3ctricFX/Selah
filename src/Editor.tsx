@@ -1339,7 +1339,11 @@ export default function Editor({
             {noteLocked ? <Lock size={16} /> : <Unlock size={16} />}
           </button>
           <button onClick={toggle} className="flex items-center justify-center w-8 h-8 rounded text-gray-400 hover:text-gray-100 hover:bg-[#1e2327] transition-colors cursor-pointer" title={mode === "edit" ? "Switch to read mode (Ctrl+E)" : "Switch to edit mode (Ctrl+E)"}>
-            {mode === "edit" ? <BookOpen size={16} /> : <Pencil size={16} />}
+                      {!noteLocked && (
+            <button onClick={toggle} className="flex items-center justify-center w-8 h-8 rounded text-gray-400 hover:text-gray-100 hover:bg-[#1e2327] transition-colors cursor-pointer" title={mode === "edit" ? "Switch to read mode (Ctrl+E)" : "Switch to edit mode (Ctrl+E)"}>
+              {mode === "edit" ? <BookOpen size={16} /> : <Pencil size={16} />}
+            </button>
+          )}
           </button>
           {onToggleFocus && (
             <button type="button" onClick={onToggleFocus} className="flex items-center justify-center w-8 h-8 rounded text-gray-400 hover:text-gray-100 hover:bg-[#1e2327] transition-colors cursor-pointer" title="Focus mode (Shift+F)">

@@ -12,7 +12,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import {
   Church, BookOpen, Heart, HandHeart, Link as LinkIcon,
   Plus, Trash2, X, Upload, ExternalLink,
-  Music, ListMusic, Image as ImageIcon, User, FileAudio, Save,
+  ListMusic, Image as ImageIcon, User, FileAudio,
   ChevronLeft, ChevronRight, Pencil, BookMarked,
   Search, Clock, Calendar, ZoomIn, ZoomOut,
   Sparkles, Loader2, AlertTriangle, Star, MapPin,
@@ -2164,10 +2164,17 @@ function RichDetail({
           <span className="text-[10px] uppercase tracking-wider text-gray-500">
             {isEdit ? "Editing" : "Reading"}
           </span>
-          <button type="button" onClick={toggle}
+          <button
+            type="button"
+            onClick={toggle}
             disabled={noteLocked}
-            className={`flex items-center justify-center w-7 h-7 rounded transition-colors cursor-pointer ${noteLocked ? "opacity-50 cursor-not-allowed" : "text-gray-400 hover:text-gray-100 hover:bg-[#1e2327]"}`}
-            title={isEdit ? "Switch to read mode (Ctrl+E)" : "Switch to edit mode (Ctrl+E)"}>
+            className={`flex items-center justify-center w-7 h-7 rounded transition-colors ${
+              noteLocked
+                ? "opacity-50 cursor-not-allowed"
+                : "cursor-pointer text-gray-400 hover:text-gray-100 hover:bg-[#1e2327]"
+            }`}
+            title={isEdit ? "Switch to read mode (Ctrl+E)" : "Switch to edit mode (Ctrl+E)"}
+          >
             {isEdit ? <BookOpen size={15} /> : <Pencil size={15} />}
           </button>
         </div>
