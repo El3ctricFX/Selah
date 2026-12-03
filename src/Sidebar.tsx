@@ -1957,6 +1957,15 @@ function NotesTree({
               >
                 <Plus size={13} /> <span>New note here</span>
               </button>
+              <button
+                onClick={() => {
+                  window.dispatchEvent(new CustomEvent('export-note-request', { detail: { path: ctx.note.path } }));
+                  setCtx(null);
+                }}
+                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
+              >
+                <FileText size={13} /> <span>Export note…</span>
+              </button>
               <button onClick={() => { const n = ctx.note; setCtx(null); deleteNote(n); }} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2">
                 <Trash2 size={13} /> <span>Move to trash</span>
               </button>
@@ -2852,6 +2861,17 @@ function JournalTree({
               >
                 <CalendarDays size={13} /> <span>Change date…</span>
               </button>
+              <button
+                onClick={async () => {
+                  const { year, month, file } = ctx;
+                  const p = await dayFilePath(year, month, file);
+                  setCtx(null);
+                  window.dispatchEvent(new CustomEvent('export-note-request', { detail: { path: p } }));
+                }}
+                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
+              >
+                <FileText size={13} /> <span>Export note…</span>
+              </button>
               <button onClick={deleteDay} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2">
                 <Trash2 size={13} /> <span>Move entry to trash</span>
               </button>
@@ -3303,6 +3323,16 @@ function EntriesTree({
           className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
         >
           <Calendar size={13} /> <span>Change date…</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            window.dispatchEvent(new CustomEvent('export-note-request', { detail: { path: ctx.item.path } }));
+            setCtx(null);
+          }}
+          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
+        >
+          <FileText size={13} /> <span>Export note…</span>
         </button>
 
         <button

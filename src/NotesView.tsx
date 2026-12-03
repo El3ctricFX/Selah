@@ -1071,6 +1071,17 @@ export default function NotesView({
           </button>
           <button
             type="button"
+            onClick={() => {
+              window.dispatchEvent(new CustomEvent("export-note-request", { detail: { path: ctxMenu.note.path } }));
+              setCtxMenu(null);
+            }}
+            className="w-full text-left px-3 py-1.5 text-sm text-gray-200 hover:bg-[#2a3136] flex items-center gap-2"
+          >
+            <FileText size={13} />
+            <span>Export note…</span>
+          </button>
+          <button
+            type="button"
             onClick={() => openTagPicker(ctxMenu.note)}
             className="w-full text-left px-3 py-1.5 text-sm text-gray-200 hover:bg-[#2a3136] flex items-center gap-2"
           >

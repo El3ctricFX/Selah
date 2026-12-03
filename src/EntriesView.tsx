@@ -342,6 +342,16 @@ export default function EntriesView({ sectionDir, sectionName, sectionIcon, cate
             >
             <Calendar size={13} /> <span>Change date…</span>
             </button>
+            <button
+            type="button"
+            onClick={() => {
+                window.dispatchEvent(new CustomEvent("export-note-request", { detail: { path: ctx.item.path } }));
+                setCtx(null);
+            }}
+            className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
+            >
+            <FileText size={13} /> <span>Export note…</span>
+            </button>
 
             <button
             type="button"

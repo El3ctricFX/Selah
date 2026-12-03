@@ -33,6 +33,7 @@ import { useTabsFeature } from "./tabsFeature";
 import TabBar, { TAB_BAR_HEIGHT } from "./TabBar";
 import GlobalSearch from "./GlobalSearch";
 import NoteMediaManager from "./NoteMediaManager";
+import ExportNoteModal from "./ExportNoteModal";
 
 type JournalFocus = { year: number; month: number; day: number };
 type ViewSnapshot = { view: ActiveView; categoryId: string | null };
@@ -1310,6 +1311,7 @@ export default function App() {
       />
       <ProxyToggleHost />
       <NoteMediaManager />
+      <ExportNoteModal />
       <SettingsModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
