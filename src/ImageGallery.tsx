@@ -507,7 +507,7 @@ function FilledCell({
           e.nativeEvent.stopImmediatePropagation();
         }
       }}
-      className={`relative overflow-hidden group ${
+      className={`relative overflow-hidden group ${isEdit ? "cursor-pointer" : "cursor-zoom-in"} ${
         cell.fit === "contain"
           ? "rounded-md border border-[#2a3136] bg-[#0f1315]"
           : "rounded-none border-0 bg-transparent"
