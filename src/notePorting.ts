@@ -283,7 +283,11 @@ export function pluginTypesIn(body: string): string[] {
             }
             imported.push(notePath);
         }
-        window.dispatchEvent(new CustomEvent("folder-changed", { detail: { path: destDir } }));
+        const touched = new Set<string>([destDir]);
+for (const p of imported) touched.add(p.replace(/[\\/][^\\/]+$/, ""));
+for (const d of touched) {
+    window.dispatchEvent(new CustomEvent("folder-changed", { detail: { path: d } }));
+}
         return { imported };
     }
 

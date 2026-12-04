@@ -2283,6 +2283,9 @@ function JournalTree({
       setYears(freshYears);
 
       if (parts.length === 0) {
+        const monthResults: Record<string, string[]> = {};
+        for (const y of freshYears) monthResults[y] = await readMonths(y);
+        setMonths((p) => ({ ...p, ...monthResults }));
         return;
       }
 
