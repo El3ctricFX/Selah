@@ -16,7 +16,7 @@ import {
   ChevronLeft, ChevronRight, Pencil, BookMarked,
   Search, Clock, Calendar, ZoomIn, ZoomOut,
   Sparkles, Loader2, AlertTriangle, Star, MapPin,
-  List as ListIcon, LayoutGrid, Smile,
+  List as ListIcon, LayoutGrid, Smile, Save,
 } from "lucide-react";
 import EmojiPicker, { Theme, EmojiStyle } from "emoji-picker-react";
 
@@ -3098,7 +3098,7 @@ function SermonDetail({
               {sermon.audioFile ? (
                 <>
                   <div className="flex items-center gap-2 bg-[#0f1315] border border-[#2a3136] rounded p-2 mb-2">
-                    <Music size={13} className="text-blue-400 flex-shrink-0" />
+                    <FileAudio size={13} className="text-blue-400 flex-shrink-0" />
                     <span className="text-xs text-gray-300 truncate flex-1">
                       {sermon.audioName || sermon.audioFile}
                     </span>

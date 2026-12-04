@@ -16,7 +16,7 @@ import { flushAll } from "./flushRegistry";
 // Convert Selah's custom inline formatting (e.g. {{c=red;b=blue}}text{{/}})
 // into standard HTML spans that Obsidian and other markdown readers can render.
 function convertSelahFormatting(text: string): string {
-    return text.replace(/\{\{([^}]+)\}\}([\s\S]*?)\{\{\/\}\}/g, (match, styleString, content) => {
+    return text.replace(/\{\{([^}]+)\}\}([\s\S]*?)\{\{\/\}\}/g, (_match, styleString, content) => {
         const styles = styleString.split(';').map((s: string) => {
             const [k, v] = s.split('=').map(x => x.trim());
             if (k === 'c') return `color: ${v};`;
@@ -228,7 +228,7 @@ function convertSelahFormatting(text: string): string {
             // Markdown Links: ](from) or ](<from>)
             out = out.replace(new RegExp(`\\]\\(<?${escapedFrom}>?\\)`, 'g'), `](${to})`);
             // Wikilinks: [[from]] or [[from|alias]]
-            out = out.replace(new RegExp(`\\[\\[<?${escapedFrom}(\\|[^\\]]*)?>?\\]\\]`, 'g'), (match, alias) => {
+            out = out.replace(new RegExp(`\\[\\[<?${escapedFrom}(\\|[^\\]]*)?>?\\]\\]`, 'g'), (_match, alias) => {
                 return `[[${to}${alias || ''}]]`;
             });
         }
