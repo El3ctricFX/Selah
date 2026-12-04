@@ -6,7 +6,7 @@ import {
   Image as ImageIcon, Smile, X, Palette, Trash2, Type as TypeIcon,
   Sparkles, Sliders, Move, Columns2, Columns3, Columns4, Square, RectangleHorizontal,
   GripHorizontal, ArrowUp, ArrowDown, Minus, Upload, Link as LinkIcon,
-  List, Code2, Copy, Plus, Check, Maximize2, Minimize2, LayoutGrid, Zap,
+  List, Code2, Copy, Plus, Check, Maximize2, Minimize2, LayoutGrid, Zap, ExternalLink,
 } from "lucide-react";
 import {
   mkdir, exists, rename as renameFs, readDir, readTextFile,
@@ -32,6 +32,7 @@ import { writeFileAtomic } from "./safeWrite";
 import { useProxyFeature } from "./proxyFeature";
 import DateTimePickerModal from "./DateTimePickerModal";
 import { moveJournalNoteToDate } from "./journalDateMove";
+import { openNoteInNewWindow } from "./openNoteWindow";
 
 interface JournalViewProps {
   vaultPath: string;
@@ -1157,6 +1158,12 @@ useEffect(() => {
     );
   };
 
+  const openInNewWindow = async () => {
+    if (!currentPath) return;
+    try { await noteBodyRef.current?.flush(); } catch {}
+    await openNoteInNewWindow(currentPath, vaultPath, title || dayName);
+  };
+
   const openFromTimeline = (y: number, m: number, d: number) => {
     setDate(new Date(y, m - 1, d));
     setMode("day"); setViewMode("day");
@@ -1412,6 +1419,11 @@ useEffect(() => {
                   </>
                 )}
 
+                <button onClick={openInNewWindow}
+                  className="flex items-center justify-center w-7 h-7 rounded text-gray-400 hover:text-gray-100 hover:bg-[#1e2327] transition-colors cursor-pointer flex-shrink-0"
+                  title="Open this note in a new window">
+                  <ExternalLink size={15} />
+                </button>
                 <button onClick={toggleLock}
                   className={`flex items-center justify-center w-7 h-7 rounded hover:bg-[#1e2327] transition-colors cursor-pointer flex-shrink-0 ${noteLocked ? "text-amber-400" : "text-gray-400 hover:text-gray-100"}`}
                   title={noteLocked ? "Locked. Click to unlock" : "Lock this note (read-only, hidden from cleanup)"}>
