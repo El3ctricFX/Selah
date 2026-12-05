@@ -275,6 +275,25 @@ export default function App() {
     );
   }, [vaultPath]);
 
+  // Guard: overflow:hidden shells can get scrolled by focus()/scrollIntoView(),
+  // which half-hides the top toolbar. Snap them back.
+  useEffect(() => {
+    const onScroll = (e: Event) => {
+      const t = e.target as any;
+      if (t === document) { window.scrollTo(0, 0); return; }
+      if (
+        t === document.body ||
+        t === document.documentElement ||
+        t?.matches?.(".app-shell, .content-shell, [data-pane], #root")
+      ) {
+        if (t.scrollTop !== 0) t.scrollTop = 0;
+        if (t.scrollLeft !== 0) t.scrollLeft = 0;
+      }
+    };
+    document.addEventListener("scroll", onScroll, true);
+    return () => document.removeEventListener("scroll", onScroll, true);
+  }, []);
+
   const openNoteRef = useRef<(p: string) => void>(() => {});
   useEffect(() => {
     const h = (e: Event) => {
