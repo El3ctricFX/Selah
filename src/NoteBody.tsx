@@ -726,7 +726,7 @@ const IMAGE_WIDTH_PRESETS: { label: string; px: number | null; icon: any }[] = [
   { label: "Small (240px)",      px: 240,  icon: Square },
   { label: "Medium (400px)",     px: 400,  icon: RectangleHorizontal },
   { label: "Large (600px)",      px: 600,  icon: RectangleVertical },
-  { label: "Reset (responsive)", px: null, icon: RotateCcw },
+  { label: "Full width (default)", px: null, icon: RotateCcw },
 ];
 
 const PREVIEW_WIDTH_PX = 512;

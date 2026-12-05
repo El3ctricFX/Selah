@@ -1272,3 +1272,15 @@ a[data-inline-content-type="link"]:hover {
   color: #93c5fd !important; /* Lighter blue on hover */
   text-decoration-color: rgba(147, 197, 253, 0.8) !important;
 }
+
+/* Images fill the document unless a width was explicitly set */
+.bn-block-content[data-content-type="image"]:not([data-preview-width]) .bn-file-block-content-wrapper,
+.bn-block-content[data-content-type="image"]:not([data-preview-width]) .bn-file-and-caption-wrapper,
+.bn-block-content[data-content-type="image"]:not([data-preview-width]) .bn-visual-media-wrapper {
+  width: 100% !important;
+}
+.bn-block-content[data-content-type="image"]:not([data-preview-width]) .bn-visual-media {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+}
