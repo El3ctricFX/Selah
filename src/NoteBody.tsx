@@ -2414,14 +2414,22 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
 
         // ── Drag Handle Intercept ────────────────────────────────────────
         if (t.closest(".bn-side-menu")) {
-          const blockOuter = t.closest(".bn-block-outer");
-          const blockId = blockOuter?.getAttribute("data-id");
+          // The side menu sits outside the block, so find the block by probing
+          // just to the right of the handle.
+          const menuEl = t.closest(".bn-side-menu") as HTMLElement;
+          const mr = menuEl.getBoundingClientRect();
+          const probe = document.elementFromPoint(mr.right + 30, mr.top + mr.height / 2) as HTMLElement | null;
+          const blockId =
+            (probe?.closest(".bn-block-outer") as HTMLElement | null)?.getAttribute("data-id") || null;
 
-          if (blockId && !editor.getBlock(blockId)) return;
-          let idsToDrag = [...selectedRef.current];
-          if (blockId && !idsToDrag.includes(blockId)) {
-            idsToDrag = [blockId];
-            applySelection([blockId]);
+          let idsToDrag: string[] = [];
+          if (blockId && selectedRef.current.length > 1 && selectedRef.current.includes(blockId)) {
+            // Multi-block drag: use our custom mover.
+            idsToDrag = [...selectedRef.current];
+          } else if (selectedRef.current.length) {
+            // Single block: clear any stale marquee selection and let
+            // BlockNote's native drag handle it.
+            applySelection([]);
           }
 
           if (idsToDrag.length > 0) {
