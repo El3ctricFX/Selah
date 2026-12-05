@@ -299,6 +299,7 @@ export default function Editor({
       return;
     }
     let cancelled = false;
+    setCoverReady(false);
     const img = new Image();
     img.src = resolvedCoverUrl;
     const done = () => { if (!cancelled) setCoverReady(true); };
@@ -1368,6 +1369,7 @@ export default function Editor({
               <div className="absolute inset-0 overflow-hidden" style={{ borderRadius: coverRadius > 0 ? `${coverRadius}px` : undefined, ...featherMask }}>
                 <div
                   data-cover-layer
+                  key={`${resolvedCoverUrl}-${coverReady}`}
                   className="absolute"
                   style={{
                     inset: coverBlur > 0 ? `-${Math.max(16, coverBlur * 2)}px` : 0,

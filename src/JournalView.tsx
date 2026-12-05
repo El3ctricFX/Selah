@@ -342,6 +342,7 @@ export default function JournalView({
       return;
     }
     let cancelled = false;
+    setCoverReady(false);
     const img = new Image();
     img.src = resolvedCoverUrl;
     const done = () => { if (!cancelled) setCoverReady(true); };
@@ -1525,6 +1526,7 @@ useEffect(() => {
                       }}>
                         <div
                           data-cover-layer
+                          key={`${resolvedCoverUrl}-${coverReady}`}
                           className="absolute"
                           style={{
                             top: coverBlur > 0 ? -Math.max(16, coverBlur * 2) : 0,

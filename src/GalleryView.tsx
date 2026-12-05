@@ -1677,6 +1677,7 @@ export default function GalleryView({ sectionDir, sectionName }: GalleryViewProp
       return;
     }
     let cancelled = false;
+    setCoverReady(false);
     const img = new Image();
     img.src = resolvedCoverUrl;
     const done = () => { if (!cancelled) setCoverReady(true); };
@@ -2042,6 +2043,7 @@ export default function GalleryView({ sectionDir, sectionName }: GalleryViewProp
       {hasCover && (
         <div className="relative w-full h-52 overflow-hidden">
           <div
+            key={`${resolvedCoverUrl}-${coverReady}`}
             className="absolute inset-0"
             style={{
               ...coverBackground,
