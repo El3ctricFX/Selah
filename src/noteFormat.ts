@@ -1200,7 +1200,13 @@ async function serializeBlockList(
         const url = String(p.url || "");
         const caption = escapeMarkdownAlt(String(p.caption || ""));
         const sep = url.includes("?") ? "&" : "?";
-        chunks.push(`![${caption}](${url}${sep}w=${pw})`);
+        const imgMd = `![${caption}](${url}${sep}w=${pw})`;
+        const imgAlign = p.textAlignment || "left";
+        chunks.push(
+          imgAlign !== "left"
+            ? `<div align="${imgAlign}">\n\n${imgMd}\n\n</div>`
+            : imgMd
+        );
       }
     } else {
       pending.push(block);
