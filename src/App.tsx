@@ -33,6 +33,7 @@ import { useTabsFeature } from "./tabsFeature";
 import TabBar, { TAB_BAR_HEIGHT } from "./TabBar";
 import GlobalSearch from "./GlobalSearch";
 import NoteMediaManager from "./NoteMediaManager";
+import ZoomIndicator from "./ZoomIndicator";
 import ExportNoteModal from "./ExportNoteModal";
 
 type JournalFocus = { year: number; month: number; day: number };
@@ -1330,6 +1331,7 @@ export default function App() {
       />
       <ProxyToggleHost />
       <NoteMediaManager />
+      <ZoomIndicator />
       <ExportNoteModal />
       <SettingsModal
         open={settingsOpen}
