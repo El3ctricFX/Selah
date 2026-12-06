@@ -7,7 +7,7 @@ import {
     X, Home, Palette, Info, Puzzle, Database, FileText,
   GripHorizontal, Eye, EyeOff, Crosshair, Sliders,
   ExternalLink, Heart, Code2, MessageCircle,
-  Lock, CalendarDays, Image as ImageIcon, LayoutGrid, Sparkles,
+  Lock, CalendarDays, Image as ImageIcon, LayoutGrid, Sparkles, Folder,
 } from "lucide-react";
 // (Deleted cache imports)
 import { writeFileAtomic } from "./safeWrite";
@@ -37,9 +37,10 @@ import {
 import AppearancePanel from "./AppearancePanel";
 import PluginsPanel from "./PluginsPanel";
 import DataPanel from "./DataPanel";
+import VaultPanel from "./VaultPanel";
 import TemplatesPanel from "./TemplatesPanel";
 
-type SectionId = "home" | "general" | "appearance" | "plugins" | "data" | "templates" | "about";
+type SectionId = "home" | "general" | "appearance" | "plugins" | "data" | "vault" | "templates" | "about";
 
 type Section = {
   id: SectionId;
@@ -54,6 +55,7 @@ const SECTIONS: Section[] = [
   { id: "appearance", label: "Appearance", icon: Palette,  description: "Themes, light mode, custom CSS" },
   { id: "plugins",    label: "Plugins",    icon: Puzzle,   description: "Extend Selah with your own tools" },
   { id: "data",       label: "Data",       icon: Database, description: "Export and import notes" },
+  { id: "vault",      label: "Vault",      icon: Folder,   description: "Rename, locate, or delete this vault" },
   { id: "templates", label: "Templates", icon: FileText, description: "Reusable starting points for new notes" },
   { id: "about",      label: "About",      icon: Info,     description: "Version and info" },
 ];
@@ -76,10 +78,14 @@ function centeredPos(w: number, h: number) {
 
 export default function SettingsModal({
   open: isOpen,
+  onVaultRenamed,
+  onLeaveVault,
   onClose,
   vaultPath,
 }: {
   open: boolean;
+  onVaultRenamed: (newPath: string) => void;
+  onLeaveVault: () => void;
   onClose: () => void;
   vaultPath: string;
 }) {
@@ -460,6 +466,12 @@ export default function SettingsModal({
               <AppearancePanel />
             ) : section === "plugins" ? (
               <PluginsPanel vaultPath={vaultPath} />
+            ) : section === "vault" ? (
+              <VaultPanel
+                vaultPath={vaultPath}
+                onRenamed={onVaultRenamed}
+                onLeave={onLeaveVault}
+              />
             ) : section === "data" ? (
               <DataPanel vaultPath={vaultPath} />
             ) : section === "templates" ? (

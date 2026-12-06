@@ -810,6 +810,19 @@ export default function App() {
     setSidebarCollapsed(false);
   };
 
+  const handleVaultRenamed = (newPath: string) => {
+    if (vaultPath) removeRecentVault(vaultPath);
+    addRecentVault(newPath);
+    setSettingsOpen(false);
+    setVaultPath(newPath);
+  };
+
+  const handleLeaveVault = () => {
+    if (vaultPath) removeRecentVault(vaultPath);
+    setSettingsOpen(false);
+    handleReturnToWelcome();
+  };
+
   const handleReturnToWelcome = () => {
     setVaultPath(null);
     setMainView(null);
@@ -1335,6 +1348,8 @@ export default function App() {
       <ExportNoteModal />
       <SettingsModal
         open={settingsOpen}
+        onVaultRenamed={handleVaultRenamed}
+        onLeaveVault={handleLeaveVault}
         onClose={() => setSettingsOpen(false)}
         vaultPath={vaultPath}
       />
