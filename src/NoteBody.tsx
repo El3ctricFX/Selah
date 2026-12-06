@@ -794,6 +794,8 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
     const [linkPickerOpen, setLinkPickerOpen] = useState(false);
     const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
     const [templateList, setTemplateList] = useState<NoteTemplate[]>([]);
+    const [templateQuery, setTemplateQuery] = useState("");
+    const [templateIdx, setTemplateIdx] = useState(0);
     const templateRefIdRef = useRef<string | null>(null);
     const [linkQuery, setLinkQuery] = useState("");
     const [resolveLink, setResolveLink] = useState<{
@@ -4337,6 +4339,8 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
       }
       const d = await loadTemplateData();
       setTemplateList(d.templates);
+      setTemplateQuery("");
+      setTemplateIdx(0);
       setTemplatePickerOpen(true);
     }, [editor]);
 
@@ -5540,38 +5544,76 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
         );
       })()}
 
-      {templatePickerOpen && (
-        <div
+      {templatePickerOpen && (() => {
+        const tq = templateQuery.trim().toLowerCase();
+        const tList = tq
+        ? templateList.filter((t) => t.name.toLowerCase().includes(tq))
+        : templateList;
+        const tIdx = Math.min(templateIdx, Math.max(0, tList.length - 1));
+        return (
+          <div
           className="fixed inset-0 z-[300] bg-black/60 flex items-start justify-center pt-24"
           onClick={() => setTemplatePickerOpen(false)}
-        >
-          <div
-            className="bg-[#1e2327] border border-[#2a3136] rounded-lg shadow-2xl w-[420px] max-w-[92vw] flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-3 py-2 border-b border-[#2a3136] bg-[#1a1e21] text-xs text-gray-300">
-              Insert a template
-            </div>
-            <div className="max-h-[50vh] overflow-y-auto">
-              {templateList.length === 0 && (
-                <div className="px-3 py-3 text-xs text-gray-500 italic">
-                  No templates yet. Create one or add a preset in Settings → Templates.
-                </div>
-              )}
-              {templateList.map((t) => (
-                <button
-                  key={t.id}
-                  onMouseDown={(e) => { e.preventDefault(); void insertTemplate(t); }}
-                  className="w-full text-left px-3 py-2 text-sm text-gray-200 hover:bg-[#2a3136] flex items-center gap-2"
-                >
-                  <span className="w-5 text-center flex-shrink-0">{t.icon || "📝"}</span>
-                  <span className="truncate">{t.name}</span>
-                </button>
-              ))}
-            </div>
+          <div
+          className="bg-[#1e2327] border border-[#2a3136] rounded-lg shadow-2xl w-[420px] max-w-[92vw] flex flex-col overflow-hidden"
+          onClick={(e) => e.stopPropagation()}
+          >
+          <div className="px-3 py-2 border-b border-[#2a3136] bg-[#1a1e21]">
+          <input
+          autoFocus
+          type="text"
+          value={templateQuery}
+          onChange={(e) => { setTemplateQuery(e.target.value); setTemplateIdx(0); }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              e.stopPropagation();
+              setTemplatePickerOpen(false);
+            } else if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setTemplateIdx(Math.min(tIdx + 1, tList.length - 1));
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setTemplateIdx(Math.max(tIdx - 1, 0));
+            } else if (e.key === "Enter") {
+              e.preventDefault();
+              e.stopPropagation();
+              if (tList[tIdx]) void insertTemplate(tList[tIdx]);
+            }
+          }}
+          placeholder="Search templates…"
+          className="w-full bg-transparent border-none outline-none text-sm text-gray-100 placeholder-gray-500"
+          />
           </div>
-        </div>
-      )}
+          <div className="max-h-[50vh] overflow-y-auto">
+          {templateList.length === 0 && (
+            <div className="px-3 py-3 text-xs text-gray-500 italic">
+            No templates yet. Create one or add a preset in Settings → Templates.
+            </div>
+          )}
+          {templateList.length > 0 && tList.length === 0 && (
+            <div className="px-3 py-3 text-xs text-gray-500 italic">No matches.</div>
+          )}
+          {tList.map((t, i) => (
+            <button
+            key={t.id}
+            ref={(el) => { if (el && i === tIdx) el.scrollIntoView({ block: "nearest" }); }}
+            onMouseEnter={() => setTemplateIdx(i)}
+            onMouseDown={(e) => { e.preventDefault(); void insertTemplate(t); }}
+            className={`w-full text-left px-3 py-2 text-sm text-gray-200 flex items-center gap-2 ${
+              i === tIdx ? "bg-[#2a3136]" : "hover:bg-[#2a3136]"
+            }`}
+            >
+            <span className="w-5 text-center flex-shrink-0">{t.icon || "📝"}</span>
+            <span className="truncate">{t.name}</span>
+            </button>
+          ))}
+          </div>
+          </div>
+          </div>
+        );
+      })()}
 
       {linkPickerOpen && (
         <div
