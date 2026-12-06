@@ -2,10 +2,12 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import EmojiPicker, { EmojiStyle, Theme } from "emoji-picker-react";
-import { open } from "@tauri-apps/plugin-dialog";
-import { readTextFile } from "@tauri-apps/plugin-fs";
+import { open, save } from "@tauri-apps/plugin-dialog";
+import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { join } from "@tauri-apps/api/path";
-import { Plus, Trash2, Pencil, Download, Check, X, Smile } from "lucide-react";
+import {
+    Plus, Trash2, Pencil, Download, Check, X, Smile, ArrowDownToLine, ArrowUpFromLine,
+} from "lucide-react";
 import { parseNoteFile } from "./noteFormat";
 import {
     loadTemplateData,
@@ -17,6 +19,7 @@ import {
 } from "./templates";
 
 type Target = { key: string; label: string; hint: string };
+type Msg = { text: string; kind: "warn" | "error" | "success" };
 
 const ABBA_SECTIONS: { id: string; label: string }[] = [
     { id: "prayers", label: "Prayer" },
@@ -36,7 +39,7 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
     const [data, setData] = useState<TemplateData>({ templates: [], defaults: {} });
     const [targets, setTargets] = useState<Target[]>([]);
     const [editing, setEditing] = useState<NoteTemplate | null>(null);
-    const [msg, setMsg] = useState<string | null>(null);
+    const [msg, setMsg] = useState<Msg | null>(null);
     const [iconPicker, setIconPicker] = useState<{ id: string; top: number; left: number } | null>(null);
     const iconPickerRef = useRef<HTMLDivElement>(null);
 
@@ -49,12 +52,12 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
         const onKey = (e: KeyboardEvent) => {
             if (e.key === "Escape") setIconPicker(null);
         };
-        document.addEventListener("mousedown", onDown);
-        document.addEventListener("keydown", onKey);
-        return () => {
-            document.removeEventListener("mousedown", onDown);
-            document.removeEventListener("keydown", onKey);
-        };
+            document.addEventListener("mousedown", onDown);
+            document.addEventListener("keydown", onKey);
+            return () => {
+                document.removeEventListener("mousedown", onDown);
+                document.removeEventListener("keydown", onKey);
+            };
     }, [iconPicker]);
 
     const openIconPicker = (e: React.MouseEvent, id: string) => {
@@ -65,7 +68,7 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
         setIconPicker({
             id,
             top: Math.max(12, Math.min(r.bottom + 4, window.innerHeight - H - 12)),
-            left: Math.max(12, Math.min(r.left, window.innerWidth - W - 12)),
+                      left: Math.max(12, Math.min(r.left, window.innerWidth - W - 12)),
         });
     };
 
@@ -154,10 +157,122 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
                        body: body.trim(),
             });
             if (body.includes("assets/")) {
-                setMsg("This note references images/files. Those don't get copied into new notes, so remove them from the template text.");
+                setMsg({
+                    text: "This note references images/files. Those don't get copied into new notes, so remove them from the template text.",
+                    kind: "warn",
+                });
             }
         } catch (e: any) {
-            setMsg(e?.message ?? String(e));
+            setMsg({ text: e?.message ?? String(e), kind: "error" });
+        }
+    };
+
+    // ── Export all templates to a JSON file ────────────────────────────
+    const exportTemplates = async () => {
+        setMsg(null);
+        try {
+            const out = await save({
+                title: "Export templates",
+                defaultPath: `selah-templates-${new Date().toISOString().slice(0, 10)}.json`,
+                    filters: [{ name: "JSON", extensions: ["json"] }],
+            });
+            if (!out) return;
+            const ids = new Set(data.templates.map((t) => t.id));
+            // Drop defaults that point at deleted templates.
+            const cleanedDefaults: Record<string, string> = {};
+            for (const [k, v] of Object.entries(data.defaults)) {
+                if (ids.has(v)) cleanedDefaults[k] = v;
+            }
+            const payload = {
+                kind: "selah-templates",
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                templates: data.templates,
+                defaults: cleanedDefaults,
+            };
+            await writeTextFile(out, JSON.stringify(payload, null, 2));
+            setMsg({
+                text: `Exported ${data.templates.length} template${data.templates.length === 1 ? "" : "s"}.`,
+                kind: "success",
+            });
+        } catch (e: any) {
+            setMsg({ text: `Export failed: ${e?.message ?? String(e)}`, kind: "error" });
+        }
+    };
+
+    // ── Import templates from a JSON file (appends, never overwrites) ──
+    const importTemplates = async () => {
+        setMsg(null);
+        try {
+            const picked = await open({
+                multiple: false,
+                title: "Import templates",
+                filters: [{ name: "JSON", extensions: ["json"] }],
+            });
+            if (!picked || typeof picked !== "string") return;
+            const parsed = JSON.parse(await readTextFile(picked));
+            // Accept: (a) our export format, (b) a bare array of templates,
+            // (c) the templates array out of a .vault_metadata.json.
+            const incoming: unknown[] = Array.isArray(parsed)
+            ? parsed
+            : Array.isArray(parsed?.templates)
+            ? parsed.templates
+            : [];
+            if (incoming.length === 0) {
+                setMsg({ text: "No templates found in that file.", kind: "warn" });
+                return;
+            }
+
+            const existingIds = new Set(data.templates.map((t) => t.id));
+            const idMap = new Map<string, string>(); // old id → new id
+            const added: NoteTemplate[] = [];
+
+            for (const raw of incoming) {
+                if (!raw || typeof raw !== "object") continue;
+                const r = raw as Record<string, unknown>;
+                const name =
+                typeof r.name === "string" && r.name.trim() ? r.name.trim() : "Untitled template";
+                const body = typeof r.body === "string" ? r.body : "";
+                const icon = typeof r.icon === "string" ? r.icon : "";
+                const presetId = typeof r.presetId === "string" ? r.presetId : undefined;
+                let id = typeof r.id === "string" && r.id ? r.id : newId();
+                if (existingIds.has(id)) {
+                    const old = id;
+                    id = newId();
+                    idMap.set(old, id);
+                } else {
+                    idMap.set(id, id);
+                }
+                existingIds.add(id);
+                added.push({ id, name, icon, body, presetId });
+            }
+
+            if (added.length === 0) {
+                setMsg({ text: "That file didn't contain any valid templates.", kind: "warn" });
+                return;
+            }
+
+            // Carry over defaults for keys this vault doesn't already have set.
+            const nextDefaults: Record<string, string> = { ...data.defaults };
+            const incomingDefaults = parsed?.defaults;
+            if (incomingDefaults && typeof incomingDefaults === "object") {
+                for (const [key, tid] of Object.entries(incomingDefaults as Record<string, unknown>)) {
+                    if (typeof tid !== "string") continue;
+                    if (key in nextDefaults) continue;
+                    const mapped = idMap.get(tid);
+                    if (mapped && added.some((t) => t.id === mapped)) {
+                        nextDefaults[key] = mapped;
+                    }
+                }
+            }
+
+            await persist({ templates: [...data.templates, ...added], defaults: nextDefaults });
+            setMsg({
+                text: `Imported ${added.length} template${added.length === 1 ? "" : "s"}.`,
+                kind: "success",
+            });
+        } catch (e: any) {
+            setMsg({ text: `Import failed: ${e?.message ?? String(e)}`, kind: "error" });
         }
     };
 
@@ -180,8 +295,17 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
         </p>
 
         {msg && (
-            <div className="rounded border border-amber-500/30 bg-amber-500/5 p-2 text-[11px] text-amber-300">
-            {msg}
+            <div
+            className={
+                "rounded border p-2 text-[11px] " +
+                (msg.kind === "error"
+                ? "border-red-500/30 bg-red-500/5 text-red-300"
+                : msg.kind === "success"
+                ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-300"
+                : "border-amber-500/30 bg-amber-500/5 text-amber-300")
+            }
+            >
+            {msg.text}
             </div>
         )}
 
@@ -216,7 +340,7 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
             className="flex items-center gap-2 rounded-md border border-[#2a3136] bg-[#131819] px-3 py-2"
             >
             <span className="text-base w-6 text-center flex justify-center items-center">
-                {t.icon || <Smile size={14} className="text-gray-400" />}
+            {t.icon || <Smile size={14} className="text-gray-400" />}
             </span>
             <span className="flex-1 min-w-0 text-xs text-gray-100 truncate">{t.name}</span>
             <button
@@ -253,7 +377,11 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
             className="flex items-center justify-center w-12 h-9 bg-[#0f1315] border border-[#30363d] rounded px-1 py-1.5 text-sm text-gray-100 hover:border-blue-500 outline-none"
             title="Change icon"
             >
-            {editing.icon ? <span className="text-sm leading-none">{editing.icon}</span> : <Smile size={14} className="text-gray-400" />}
+            {editing.icon ? (
+                <span className="text-sm leading-none">{editing.icon}</span>
+            ) : (
+                <Smile size={14} className="text-gray-400" />
+            )}
             </button>
             <input
             value={editing.name}
@@ -349,59 +477,82 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
         Adding a preset copies it into “My templates”, where you can edit it freely.
         </p>
         </div>
+
+        {/* ── Backup ── */}
+        <div className="border-t border-[#2a3136] pt-5">
+        <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">
+        Backup
+        </div>
+        <div className="flex gap-2">
+        <button className={btn} onClick={importTemplates}>
+            <ArrowDownToLine size={12} /> Import templates
+        </button>
+        <button
+            className={btn}
+            onClick={exportTemplates}
+            disabled={data.templates.length === 0}
+        >
+            <ArrowUpFromLine size={12} /> Export templates
+        </button>
+        </div>
+        <p className="text-[10px] text-gray-600 mt-2">
+        Import merges templates from a JSON file into your library (yours are never overwritten).
+        Export writes all your templates to a JSON file you can back up or share.
+        </p>
+        </div>
         </div>
 
         {iconPicker && createPortal(
             <div
-                ref={iconPickerRef}
-                className="fixed z-[420] bg-[#1e2327] border border-[#2a3136] rounded-lg shadow-2xl overflow-hidden"
-                style={{ top: iconPicker.top, left: iconPicker.left }}
+            ref={iconPickerRef}
+            className="fixed z-[420] bg-[#1e2327] border border-[#2a3136] rounded-lg shadow-2xl overflow-hidden"
+            style={{ top: iconPicker.top, left: iconPicker.left }}
             >
-                <div className="flex items-center justify-between px-3 py-2 border-b border-[#2a3136]">
-                    <span className="text-xs text-gray-400">Choose icon</span>
-                    <button onClick={() => setIconPicker(null)}
-                        className="text-gray-500 hover:text-gray-300 p-0.5" title="Close">
-                        <X size={12} />
-                    </button>
-                </div>
-                <EmojiPicker
-                    theme={Theme.DARK}
-                    emojiStyle={EmojiStyle.NATIVE}
-                    lazyLoadEmojis={false}
-                    onEmojiClick={(d) => {
-                        // Use functional state update to ensure no stale closures
-                        setData(prev => {
-                            const next = prev.templates.map(x => x.id === iconPicker.id ? { ...x, icon: d.emoji } : x);
-                            const nextData = { ...prev, templates: next };
-                            saveTemplateData(vaultPath, nextData).catch(console.error);
-                            return nextData;
-                        });
-                        if (editing && editing.id === iconPicker.id) {
-                            setEditing({ ...editing, icon: d.emoji });
-                        }
-                        setIconPicker(null);
-                    }}
-                    width={320}
-                    height={360}
-                    previewConfig={{ showPreview: false }}
-                />
-                <button
-                    onClick={() => {
-                        setData(prev => {
-                            const next = prev.templates.map(x => x.id === iconPicker.id ? { ...x, icon: "" } : x);
-                            const nextData = { ...prev, templates: next };
-                            saveTemplateData(vaultPath, nextData).catch(console.error);
-                            return nextData;
-                        });
-                        if (editing && editing.id === iconPicker.id) {
-                            setEditing({ ...editing, icon: "" });
-                        }
-                        setIconPicker(null);
-                    }}
-                    className="w-full text-left text-xs text-gray-500 hover:text-red-400 hover:bg-[#2a3136] px-3 py-2 border-t border-[#2a3136]"
-                >
-                    Remove icon (use default)
-                </button>
+            <div className="flex items-center justify-between px-3 py-2 border-b border-[#2a3136]">
+            <span className="text-xs text-gray-400">Choose icon</span>
+            <button onClick={() => setIconPicker(null)}
+            className="text-gray-500 hover:text-gray-300 p-0.5" title="Close">
+            <X size={12} />
+            </button>
+            </div>
+            <EmojiPicker
+            theme={Theme.DARK}
+            emojiStyle={EmojiStyle.NATIVE}
+            lazyLoadEmojis={false}
+            onEmojiClick={(d) => {
+                // Use functional state update to ensure no stale closures
+                setData(prev => {
+                    const next = prev.templates.map(x => x.id === iconPicker.id ? { ...x, icon: d.emoji } : x);
+                    const nextData = { ...prev, templates: next };
+                    saveTemplateData(vaultPath, nextData).catch(console.error);
+                    return nextData;
+                });
+                if (editing && editing.id === iconPicker.id) {
+                    setEditing({ ...editing, icon: d.emoji });
+                }
+                setIconPicker(null);
+            }}
+            width={320}
+            height={360}
+            previewConfig={{ showPreview: false }}
+            />
+            <button
+            onClick={() => {
+                setData(prev => {
+                    const next = prev.templates.map(x => x.id === iconPicker.id ? { ...x, icon: "" } : x);
+                    const nextData = { ...prev, templates: next };
+                    saveTemplateData(vaultPath, nextData).catch(console.error);
+                    return nextData;
+                });
+                if (editing && editing.id === iconPicker.id) {
+                    setEditing({ ...editing, icon: "" });
+                }
+                setIconPicker(null);
+            }}
+            className="w-full text-left text-xs text-gray-500 hover:text-red-400 hover:bg-[#2a3136] px-3 py-2 border-t border-[#2a3136]"
+            >
+            Remove icon (use default)
+            </button>
             </div>,
             document.body
         )}
