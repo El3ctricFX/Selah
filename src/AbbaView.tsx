@@ -2168,6 +2168,7 @@ function RichDetail({
             type="button"
             onClick={toggle}
             disabled={noteLocked}
+            style={noteLocked ? { display: "none" } : undefined}
             className={`flex items-center justify-center w-7 h-7 rounded transition-colors ${
               noteLocked
                 ? "opacity-50 cursor-not-allowed"

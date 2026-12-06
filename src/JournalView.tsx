@@ -1431,7 +1431,7 @@ useEffect(() => {
                   {noteLocked ? <Lock size={15} /> : <Unlock size={15} />}
                 </button>
                 {!noteLocked && (
-                  <button onClick={toggleNoteMode}
+                  <button onClick={toggleNoteMode} style={noteLocked ? { display: "none" } : undefined}
                     className="flex items-center justify-center w-7 h-7 rounded text-gray-400 hover:text-gray-100 hover:bg-[#1e2327] transition-colors cursor-pointer flex-shrink-0"
                     title={noteMode === "edit" ? "Read mode" : "Edit mode"}>
                     {noteMode === "edit" ? <BookOpen size={15} /> : <Pencil size={15} />}
