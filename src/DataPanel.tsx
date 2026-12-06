@@ -608,7 +608,9 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
                 const dir = await destDir();
                 if (!dir) { setMsg({ text: "Pick a destination category first.", error: true }); return; }
                 setBusy("Importing…");
-                const r = await importPack(pack, dir, setBusy);
+                const catForImport = cats.find((x) => x.id === catId);
+                const isJournalImport = ["journal", "journals", "daily", "diary"].includes(String(catForImport?.mode || "").toLowerCase());
+                const r = await importPack(pack, dir, setBusy, isJournalImport);
                 setBusy(null); setPack(null);
                 setMsg({ text: `Imported ${r.imported.length} note${r.imported.length === 1 ? "" : "s"}.` });
             } catch (e) { fail(e); }

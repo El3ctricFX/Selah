@@ -238,7 +238,7 @@ export function pluginTypesIn(body: string): string[] {
     }
 
     export async function importPack(
-        pack: LoadedPack, destDir: string, onProgress?: (m: string) => void
+        pack: LoadedPack, destDir: string, onProgress?: (m: string) => void, isJournal = false
     ): Promise<{ imported: string[] }> {
         await mkdir(destDir, { recursive: true });
         const claimed = new Set<string>();
@@ -255,7 +255,7 @@ export function pluginTypesIn(body: string): string[] {
             // Extract the date to route it into the correct Year/Month folder.
             // This matches what the Markdown importer does.
             const parsed = parseNoteFile(text);
-            const dateStr = extractDateFromName(oldBase, parsed.frontmatter);
+            const dateStr = (isJournal ? extractDateFromName(oldBase, parsed.frontmatter) : "");
 
             let targetDir = destDir;
             if (dateStr && dateStr.includes("-")) {
