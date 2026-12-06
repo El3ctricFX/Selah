@@ -1,11 +1,11 @@
 // src/DataPanel.tsx
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { readTextFile, readDir } from "@tauri-apps/plugin-fs";
 import { join } from "@tauri-apps/api/path";
 import {
     Upload, Download, Package, FileText, AlertTriangle, Check, Loader2,
-    Search, FileUp, FolderOpen, X,
+    Search, FileUp, FolderOpen, X, ChevronRight, ChevronDown, Folder,
 } from "lucide-react";
 import {
     listVaultNotes, inspectForExport, exportPack, loadPack, importPack,
@@ -15,6 +15,23 @@ import {
 } from "./notePorting";
 
 type Cat = { id: string; name: string; icon: string; mode: string; dirName: string };
+
+type ExportNode = {
+    name: string;
+    fullPath: string;
+    isFolder: boolean;
+    children: ExportNode[];
+    notePath?: string;
+    noteData?: VaultNote;
+};
+
+function IndeterminateCheckbox({ checked, indeterminate, onChange }: { checked: boolean; indeterminate?: boolean; onChange: () => void; }) {
+    const ref = useRef<HTMLInputElement>(null);
+    useEffect(() => {
+        if (ref.current) ref.current.indeterminate = !!indeterminate;
+    }, [indeterminate]);
+    return <input type="checkbox" ref={ref} checked={checked} onChange={onChange} className="accent-blue-500 cursor-pointer" />;
+}
 
 function formatPrettyDate(iso: string, fallbackName: string = "", folder: string = ""): string {
   // 1. Check if the filename is a text date like "October 17, 2026"
@@ -62,6 +79,7 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
     const [notes, setNotes] = useState<VaultNote[] | null>(null);
     const [picking, setPicking] = useState(false);
     const [selected, setSelected] = useState<Set<string>>(new Set());
+    const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
     const [query, setQuery] = useState("");
     const [warn, setWarn] = useState<{ types: string[]; byNote: { title: string; types: string[] }[] } | null>(null);
 
@@ -153,7 +171,21 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
     // ── export ────────────────────────────────────────────────────────────
     const openPicker = async () => {
         setPicking(true);
-        if (!notes) setNotes(await listVaultNotes(vaultPath));
+        if (!notes) {
+            const loaded = await listVaultNotes(vaultPath);
+            setNotes(loaded);
+            // Auto-expand root categories so the user sees them immediately
+            const rootPaths = new Set<string>();
+            loaded.forEach(n => {
+                const parts = (n.folder || "").split("/").filter(Boolean);
+                if (parts.length > 0) rootPaths.add(parts[0]);
+            });
+            setExpandedFolders(prev => {
+                const next = new Set(prev);
+                rootPaths.forEach(p => next.add(p));
+                return next;
+            });
+        }
     };
 
         const norm = (s: string) => s.toLowerCase().replace(/[,\s]+/g, " ").trim();
@@ -171,6 +203,129 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
 
         const toggle = (p: string) =>
         setSelected((prev) => { const n = new Set(prev); n.has(p) ? n.delete(p) : n.add(p); return n; });
+
+    const buildExportTree = (notesList: VaultNote[]): ExportNode[] => {
+        const root: ExportNode = { name: "Vault", fullPath: "", isFolder: true, children: [] };
+
+        for (const note of notesList) {
+            let folderParts = (note.folder || "").split("/").filter(Boolean);
+            let current = root;
+            let currentPath = "";
+            for (const part of folderParts) {
+                currentPath = currentPath ? `${currentPath}/${part}` : part;
+                let child = current.children.find(c => c.isFolder && c.name === part);
+                if (!child) {
+                    child = { name: part, fullPath: currentPath, isFolder: true, children: [] };
+                    current.children.push(child);
+                }
+                current = child;
+            }
+            current.children.push({
+                name: note.title || note.base,
+                fullPath: note.path,
+                isFolder: false,
+                children: [],
+                notePath: note.path,
+                noteData: note
+            });
+        }
+
+        const sortTree = (node: ExportNode) => {
+            node.children.sort((a, b) => {
+                if (a.isFolder && !b.isFolder) return -1;
+                if (!a.isFolder && b.isFolder) return 1;
+                return a.name.localeCompare(b.name);
+            });
+            node.children.forEach(sortTree);
+        };
+        sortTree(root);
+        return root.children;
+    };
+
+    const tree = useMemo(() => buildExportTree(shown), [shown]);
+
+    const getNotePaths = (node: ExportNode): string[] => {
+        if (!node.isFolder) return [node.notePath!];
+        return node.children.flatMap(getNotePaths);
+    };
+
+    const renderNode = (node: ExportNode, depth = 0): React.ReactNode => {
+        const isExpanded = expandedFolders.has(node.fullPath);
+
+        if (node.isFolder) {
+            const childPaths = getNotePaths(node);
+            const selectedCount = childPaths.filter(p => selected.has(p)).length;
+            const allSelected = childPaths.length > 0 && selectedCount === childPaths.length;
+            const someSelected = selectedCount > 0 && selectedCount < childPaths.length;
+
+            return (
+                <div key={node.fullPath}>
+                    <div
+                        className="flex items-center gap-1.5 px-2 py-1.5 hover:bg-[#141819] cursor-pointer rounded-sm select-none"
+                        style={{ paddingLeft: depth * 16 + 8 }}
+                        onClick={() => {
+                            setExpandedFolders(prev => {
+                                const next = new Set(prev);
+                                if (next.has(node.fullPath)) next.delete(node.fullPath);
+                                else next.add(node.fullPath);
+                                return next;
+                            });
+                        }}
+                    >
+                        <div onClick={e => e.stopPropagation()} className="flex items-center">
+                            <IndeterminateCheckbox
+                                checked={allSelected}
+                                indeterminate={someSelected}
+                                onChange={() => {
+                                    if (allSelected) {
+                                        setSelected(prev => { const next = new Set(prev); childPaths.forEach(p => next.delete(p)); return next; });
+                                    } else {
+                                        setSelected(prev => { const next = new Set(prev); childPaths.forEach(p => next.add(p)); return next; });
+                                    }
+                                }}
+                            />
+                        </div>
+                        <div className="w-4 h-4 flex items-center justify-center text-gray-500">
+                            {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                        </div>
+                        {isExpanded ? <FolderOpen size={14} className="text-blue-400/80" /> : <Folder size={14} className="text-blue-400/80" />}
+                        <span className="text-xs text-gray-200 truncate font-medium">{node.name}</span>
+                        <span className="text-[10px] text-gray-500 ml-1">{childPaths.length}</span>
+                    </div>
+                    {isExpanded && (
+                        <div>
+                            {node.children.map(child => renderNode(child, depth + 1))}
+                        </div>
+                    )}
+                </div>
+            );
+        } else {
+            const n = node.noteData!;
+            const topFolder = n.folder.split("/")[0];
+            const catName = cats.find(c => c.dirName === topFolder)?.name || topFolder;
+            const dateStr = formatPrettyDate(n.created || n.modified, n.base, n.folder);
+
+            return (
+                <label
+                    key={n.path}
+                    className="flex items-center gap-1.5 px-2 py-1.5 hover:bg-[#141819] cursor-pointer select-none"
+                    style={{ paddingLeft: depth * 16 + 8 }}
+                >
+                    <input type="checkbox" checked={selected.has(n.path)} onChange={() => toggle(n.path)} className="accent-blue-500 cursor-pointer" />
+                    <div className="w-4 h-4" />
+                    <span className="w-5 text-center flex-shrink-0">{n.icon || "📄"}</span>
+                    <span className="flex-1 min-w-0">
+                        <span className="block text-xs text-gray-200 truncate">{n.title}</span>
+                        {(catName || dateStr) && (
+                            <span className="block text-[10px] text-gray-500 truncate">
+                                {[catName, dateStr].filter(Boolean).join(" · ")}
+                            </span>
+                        )}
+                    </span>
+                </label>
+            );
+        }
+    };
 
         const runExport = async () => {
             setWarn(null);
@@ -398,32 +553,14 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
                 <button className="text-[11px] text-gray-400 hover:text-gray-100 px-2"
                 onClick={() => setSelected(new Set(shown.map((n) => n.path)))}>Select shown</button>
                 <button className="text-[11px] text-gray-400 hover:text-gray-100 px-2"
+                onClick={() => setSelected(new Set(notes?.map(n => n.path) || []))}>Whole Vault</button>
+                <button className="text-[11px] text-gray-400 hover:text-gray-100 px-2"
                 onClick={() => setSelected(new Set())}>None</button>
                 </div>
-                <div className="max-h-64 overflow-y-auto divide-y divide-[#1a1e21]">
+                <div className="max-h-64 overflow-y-auto p-2 space-y-0.5">
                 {notes === null && <div className="p-3 text-xs text-gray-500">Loading notes…</div>}
                 {notes && shown.length === 0 && <div className="p-3 text-xs text-gray-500 italic">No notes found.</div>}
-                {shown.map((n) => {
-                    // Figure out the category name from the folder path
-                    const topFolder = n.folder.split("/")[0];
-                    const catName = cats.find(c => c.dirName === topFolder)?.name || topFolder;
-                    const dateStr = formatPrettyDate(n.created || n.modified, n.base, n.folder);
-
-                    return (
-                    <label key={n.path} className="flex items-center gap-2 px-3 py-1.5 hover:bg-[#141819] cursor-pointer">
-                    <input type="checkbox" checked={selected.has(n.path)} onChange={() => toggle(n.path)} className="accent-blue-500" />
-                    <span className="w-5 text-center flex-shrink-0">{n.icon || "📄"}</span>
-                    <span className="flex-1 min-w-0">
-                    <span className="block text-xs text-gray-200 truncate">{n.title}</span>
-                    {(catName || dateStr) && (
-                        <span className="block text-[10px] text-gray-500 truncate">
-                        {[catName, dateStr].filter(Boolean).join(" · ")}
-                        </span>
-                    )}
-                    </span>
-                    </label>
-                    );
-                })}
+                {tree.map(node => renderNode(node, 0))}
                 </div>
                 <div className="p-2 border-t border-[#2a3136] flex items-center justify-between">
                 <span className="text-[11px] text-gray-500">{selected.size} selected</span>
