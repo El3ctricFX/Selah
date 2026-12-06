@@ -1,8 +1,11 @@
 // src/DataPanel.tsx
 import { useEffect, useMemo, useRef, useState } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { readTextFile, readDir } from "@tauri-apps/plugin-fs";
+import { readTextFile, readDir, mkdir, copyFile, exists, stat } from "@tauri-apps/plugin-fs";
 import { join } from "@tauri-apps/api/path";
+import { flattenToObsidianMarkdown } from "./noteFormat";
+import { flushAll } from "./flushRegistry";
+import { writeFileAtomic } from "./safeWrite";
 import {
     Upload, Download, Package, FileText, AlertTriangle, Check, Loader2,
     Search, FileUp, FolderOpen, X, ChevronRight, ChevronDown, Folder,
@@ -31,6 +34,219 @@ function IndeterminateCheckbox({ checked, indeterminate, onChange }: { checked: 
         if (ref.current) ref.current.indeterminate = !!indeterminate;
     }, [indeterminate]);
     return <input type="checkbox" ref={ref} checked={checked} onChange={onChange} className="accent-blue-500 cursor-pointer" />;
+}
+
+const MEDIA_EXT = /\.(png|jpe?g|gif|webp|svg|bmp|ico|avif|heic|tiff?|mp3|wav|ogg|oga|m4a|aac|flac|opus|mp4|webm|m4v|mov|mkv|ogv|avi|pdf|docx?|xlsx?|pptx?|zip|7z|rar|tar|gz)$/i;
+const NOTE_EXT = /\.(selah|md|markdown|html?|txt)$/i;
+
+function escapeRegExp(string: string) {
+    return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function decodeRef(raw: string): string {
+    let r = raw.trim();
+    r = r.replace(/^<|>$/g, "");
+    r = r.replace(/^file:\/\//i, "");
+    r = r.replace(/^\.\//, "");
+    try { r = decodeURIComponent(r); } catch { /* not URL encoded */ }
+    return r;
+}
+
+const splitDir = (p: string): string => {
+    const cut = Math.max(p.lastIndexOf("/"), p.lastIndexOf("\\"));
+    return cut >= 0 ? p.slice(0, cut) : ".";
+};
+
+async function fileExists(p: string): Promise<boolean> {
+    try { return await exists(p); } catch { return false; }
+}
+
+async function findByName(startDir: string, base: string, depth: number): Promise<string | null> {
+    if (depth > 4) return null;
+    let entries: { name?: string; isDirectory?: boolean }[] = [];
+    try { entries = await readDir(startDir); } catch { return null; }
+
+    for (const e of entries) {
+        if (e.name === base) {
+            const full = await join(startDir, e.name!);
+            if (await fileExists(full)) return full;
+        }
+    }
+    for (const e of entries) {
+        if (!e.isDirectory || !e.name || e.name.startsWith(".")) continue;
+        const found = await findByName(await join(startDir, e.name), base, depth + 1);
+        if (found) return found;
+    }
+    return null;
+}
+
+async function resolveSource(noteDir: string, ref: string): Promise<string | null> {
+    if (!ref) return null;
+    const isAbs = ref.startsWith("/") || /^[a-zA-Z]:[\\/]/.test(ref);
+
+    if (isAbs) {
+        if (await fileExists(ref)) return ref;
+        // fall through to search by basename if the absolute path doesn't exist anymore
+    }
+    try {
+        const sameFolder = await join(noteDir, ref);
+        if (await fileExists(sameFolder)) return sameFolder;
+    } catch {}
+
+    const assetRoots: string[] = [];
+    let dir = noteDir;
+    for (let i = 0; i < 10 && dir; i++) {
+        for (const sub of ["assets", "Assets", "_attachments", "_Attachments"]) {
+            try {
+                const p = await join(dir, sub);
+                if (await fileExists(p)) assetRoots.push(p);
+            } catch {}
+        }
+        const parent = splitDir(dir);
+        if (!parent || parent === dir) break;
+        dir = parent;
+    }
+
+    const base = ref.split(/[\\/]/).pop() || ref;
+
+    for (const root of assetRoots) {
+        try {
+            const full = await join(root, ref);
+            if (await fileExists(full)) return full;
+        } catch {}
+        try {
+            const justBase = await join(root, base);
+            if (await fileExists(justBase)) return justBase;
+        } catch {}
+    }
+
+    for (const root of assetRoots) {
+        const found = await findByName(root, base, 0);
+        if (found) return found;
+    }
+    return null;
+}
+
+function fixHtmlBlocks(md: string): string {
+    let out = md;
+    // Safely add newlines ONLY to div and center tags so Markdown renders inside them
+    out = out.replace(/<div([^>]*)>/gi, (match) => `${match}\n\n`);
+    out = out.replace(/<\/div>/gi, (match) => `\n\n${match}`);
+    out = out.replace(/<center([^>]*)>/gi, (match) => `${match}\n\n`);
+    out = out.replace(/<\/center>/gi, (match) => `\n\n${match}`);
+    return out.replace(/\n{3,}/g, '\n\n');
+}
+
+function convertSelahFormatting(text: string): string {
+    return text.replace(/\{\{([^}]+)\}\}([\s\S]*?)\{\{\/\}\}/g, (_match, styleString, content) => {
+        const styles = styleString.split(';').map((s: string) => {
+            const [k, v] = s.split('=').map(x => x.trim());
+            if (k === 'c') return `color: ${v};`;
+            if (k === 'b' || k === 'bg') return `background-color: ${v};`;
+            if (k === 'u') return `text-decoration: underline;`;
+            if (k === 'i') return `font-style: italic;`;
+            if (k === 's') return `text-decoration: line-through;`;
+            return '';
+        }).filter(Boolean).join(' ');
+
+        return styles ? `<span style="${styles}">${content}</span>` : content;
+    });
+}
+
+async function exportSingleNoteMd(notePath: string, destRoot: string) {
+    const fileName = notePath.split(/[\\/]/).pop() || "note.selah";
+    const baseName = fileName.replace(/\.selah$/i, "");
+    const noteDir = splitDir(notePath);
+
+    const targetDir = await join(destRoot, baseName);
+    await mkdir(targetDir, { recursive: true });
+
+    await flushAll();
+    const rawMd = flattenToObsidianMarkdown(await readTextFile(notePath));
+    const md = convertSelahFormatting(fixHtmlBlocks(rawMd));
+
+    const refMap = new Map<string, string>();
+    const add = (raw: string, requireMediaExt: boolean) => {
+        const v = raw.trim();
+        if (!v) return;
+        if (/^[a-z][a-z0-9+.-]*:/i.test(v)) return;
+        const clean = v.split("#")[0].split("?")[0];
+        if (!clean) return;
+        if (NOTE_EXT.test(clean)) return;
+        if (requireMediaExt && !MEDIA_EXT.test(clean)) return;
+        refMap.set(v, clean);
+    };
+
+    let m: RegExpExecArray | null;
+    const imgRe = /!\[[^\]]*\]\(([^)]+)\)/g;
+    while ((m = imgRe.exec(md))) add(m[1], false);
+
+    // Catch HTML images too
+    const htmlImgRe = /<img[^>]+src=["']?([^"'\s>]+)["']?/gi;
+    while ((m = htmlImgRe.exec(md))) add(m[1], false);
+
+    const linkRe = /(?<!!)\[[^\]]*\]\(([^)]+)\)/g;
+    while ((m = linkRe.exec(md))) add(m[1], true);
+    const wikiRe = /!?\[\[([^\]]+)\]\]/g;
+    while ((m = wikiRe.exec(md))) {
+        const p = m[1].split("|")[0].trim();
+        add(p, true);
+    }
+
+    const rewrites = new Map<string, string>();
+    let assetsDir: string | null = null;
+
+    for (const [rawRef, cleanRef] of refMap) {
+        const decoded = decodeRef(cleanRef);
+        if (!decoded) continue;
+
+        const src = await resolveSource(noteDir, decoded);
+        if (!src) continue;
+
+        try {
+            const info = await stat(src).catch(() => null);
+            if (info?.isDirectory) continue;
+
+            if (!assetsDir) {
+                assetsDir = await join(targetDir, "assets");
+                await mkdir(assetsDir, { recursive: true });
+            }
+
+            const fname = src.split(/[\\/]/).pop() || "file";
+            const dot = fname.lastIndexOf(".");
+            const stem = dot > 0 ? fname.slice(0, dot) : fname;
+            const ext = dot > 0 ? fname.slice(dot) : "";
+
+            let relOut = `assets/${fname}`;
+            let out = await join(targetDir, "assets", fname);
+            let n = 1;
+            while (await fileExists(out)) {
+                relOut = `assets/${stem}-${n}${ext}`;
+                out = await join(targetDir, "assets", `${stem}-${n}${ext}`);
+                n++;
+            }
+
+            await copyFile(src, out);
+            rewrites.set(rawRef, relOut);
+        } catch (e) {
+            console.warn("[export] copy failed:", src, e);
+        }
+    }
+
+    let out = md;
+    for (const [from, to] of rewrites) {
+        const escapedFrom = escapeRegExp(from);
+        // Markdown links
+        out = out.replace(new RegExp(`\\]\\(<?${escapedFrom}>?\\)`, 'g'), `](${to})`);
+        // Wikilinks
+        out = out.replace(new RegExp(`\\[\\[<?${escapedFrom}(\\|[^\\]]*)?>?\\]\\]`, 'g'), (_match, alias) => {
+            return `[[${to}${alias || ''}]]`;
+        });
+        // HTML Images
+        out = out.replace(new RegExp(`<img([^>]+)src=["']?${escapedFrom}["']?`, 'gi'), `<img$1src="${to}"`);
+    }
+
+    await writeFileAtomic(await join(targetDir, `${baseName}.md`), out);
 }
 
 function formatPrettyDate(iso: string, fallbackName: string = "", folder: string = ""): string {
@@ -354,6 +570,26 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
             } catch (e) { fail(e); }
         };
 
+        const runExportMarkdown = async () => {
+            try {
+                const destRoot = await open({
+                    directory: true,
+                    multiple: false,
+                    title: "Choose export destination folder",
+                });
+                if (!destRoot || typeof destRoot !== "string") return;
+                setBusy("Exporting to Markdown…"); setMsg(null);
+                let count = 0;
+                for (const path of Array.from(selected)) {
+                    setBusy(`Exporting ${count + 1}/${selected.size}...`);
+                    await exportSingleNoteMd(path, destRoot);
+                    count++;
+                }
+                setBusy(null);
+                setMsg({ text: `Exported ${count} note${count === 1 ? "" : "s"} as Markdown folders.` });
+            } catch (e) { fail(e); }
+        };
+
         // ── import: pack ──────────────────────────────────────────────────────
         const pickPack = async () => {
             setMsg(null); setPlan(null);
@@ -564,9 +800,14 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
                 </div>
                 <div className="p-2 border-t border-[#2a3136] flex items-center justify-between">
                 <span className="text-[11px] text-gray-500">{selected.size} selected</span>
-                <button className={primary} disabled={selected.size === 0 || !!busy} onClick={startExport}>
-                <Download size={12} /> Export {selected.size || ""} note{selected.size === 1 ? "" : "s"}…
+                <div className="flex items-center gap-2">
+                <button className={btn} disabled={selected.size === 0 || !!busy} onClick={runExportMarkdown}>
+                Export as Markdown Folder…
                 </button>
+                <button className={primary} disabled={selected.size === 0 || !!busy} onClick={startExport}>
+                <Download size={12} /> Export .selahpack
+                </button>
+                </div>
                 </div>
                 </div>
             )}

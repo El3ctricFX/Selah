@@ -15,6 +15,15 @@ import { flushAll } from "./flushRegistry";
 // ── Formatting helpers ───────────────────────────────────────────────────
 // Convert Selah's custom inline formatting (e.g. {{c=red;b=blue}}text{{/}})
 // into standard HTML spans that Obsidian and other markdown readers can render.
+function fixHtmlBlocks(md: string): string {
+    let out = md;
+    out = out.replace(/<div([^>]*)>/gi, (match) => `${match}\n\n`);
+    out = out.replace(/<\/div>/gi, (match) => `\n\n${match}`);
+    out = out.replace(/<center([^>]*)>/gi, (match) => `${match}\n\n`);
+    out = out.replace(/<\/center>/gi, (match) => `\n\n${match}`);
+    return out.replace(/\n{3,}/g, '\n\n');
+}
+
 function convertSelahFormatting(text: string): string {
     return text.replace(/\{\{([^}]+)\}\}([\s\S]*?)\{\{\/\}\}/g, (_match, styleString, content) => {
         const styles = styleString.split(';').map((s: string) => {
@@ -43,6 +52,7 @@ function convertSelahFormatting(text: string): string {
     function decodeRef(raw: string): string {
         let r = raw.trim();
         r = r.replace(/^<|>$/g, "");
+        r = r.replace(/^file:\/\//i, "");
         r = r.replace(/^\.\//, "");
         try { r = decodeURIComponent(r); } catch { /* not URL encoded */ }
         return r;
@@ -82,7 +92,8 @@ function convertSelahFormatting(text: string): string {
 
         // 1. Direct hit
         if (isAbs) {
-            return (await fileExists(ref)) ? ref : null;
+            if (await fileExists(ref)) return ref;
+            // fall through to search by basename if the absolute path doesn't exist anymore
         }
         try {
             const sameFolder = await join(noteDir, ref);
@@ -141,7 +152,7 @@ function convertSelahFormatting(text: string): string {
         setBusy("Reading note…");
         await flushAll();
         const rawMd = flattenToObsidianMarkdown(await readTextFile(notePath));
-        const md = convertSelahFormatting(rawMd);
+        const md = convertSelahFormatting(fixHtmlBlocks(rawMd));
 
         // Map of rawRef -> cleanRef
         const refMap = new Map<string, string>();
@@ -162,6 +173,9 @@ function convertSelahFormatting(text: string): string {
         // ![](path) — always a media reference
         const imgRe = /!\[[^\]]*\]\(([^)]+)\)/g;
         while ((m = imgRe.exec(md))) add(m[1], false);
+        // <img src="path" /> — raw HTML images
+        const htmlImgRe = /<img[^>]+src=["']?([^"'\s>]+)["']?/gi;
+        while ((m = htmlImgRe.exec(md))) add(m[1], false);
         // [](path) — only if it points at a file we recognise as media
         const linkRe = /(?<!!)\[[^\]]*\]\(([^)]+)\)/g;
         while ((m = linkRe.exec(md))) add(m[1], true);
@@ -231,6 +245,8 @@ function convertSelahFormatting(text: string): string {
             out = out.replace(new RegExp(`\\[\\[<?${escapedFrom}(\\|[^\\]]*)?>?\\]\\]`, 'g'), (_match, alias) => {
                 return `[[${to}${alias || ''}]]`;
             });
+            // HTML Images
+            out = out.replace(new RegExp(`<img([^>]+)src=["']?${escapedFrom}["']?`, 'gi'), `<img$1src="${to}"`);
         }
 
         setBusy("Writing markdown…");
@@ -293,7 +309,7 @@ function convertSelahFormatting(text: string): string {
                 setBusy("Exporting…");
                 await flushAll();
                 const rawMd = flattenToObsidianMarkdown(await readTextFile(path));
-                const md = convertSelahFormatting(rawMd);
+                const md = convertSelahFormatting(fixHtmlBlocks(rawMd));
                 await writeFileAtomic(dest, md);
                 setMsg({ text: "Exported as Markdown." });
             } catch (e: any) {
