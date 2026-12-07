@@ -9,7 +9,7 @@ import {
   ChevronRight, ChevronDown, Settings, Plus, Pencil, Smile, Trash2,
   CalendarDays, Image as ImageIcon, NotebookText, Check, FileText, FolderPlus, X,
   Tag, PanelLeftClose, Church, Sparkles, Folder, FolderOpen,
-  Sliders, LogOut, Home, Calendar, GripVertical, LayoutGrid, ExternalLink,
+  Sliders, LogOut, Home, Calendar, GripVertical, LayoutGrid, Download, ExternalLink,
 } from 'lucide-react';
 import EmojiPicker, { Theme, EmojiStyle } from 'emoji-picker-react';
 import { invoke } from '@tauri-apps/api/core';
@@ -37,6 +37,8 @@ import DateTimePickerModal from "./DateTimePickerModal";
 import { listEntries, createEntry, formatEntryDate, type EntryItem } from './entries';
 import { usePlugins, pluginTypeFor } from './plugins';
 import { getDefaultTemplateBody } from './templates';
+import { save as saveDialog } from '@tauri-apps/plugin-dialog';
+import { exportPack } from './notePorting';
 
 export interface Category {
   id: string;
@@ -182,6 +184,57 @@ async function ensureFolder(path: string, label: string): Promise<boolean> {
   } catch (e) {
     console.error(`[vault] mkdir failed for ${label} (${path}):`, e);
     return false;
+  }
+}
+
+/** Positions a fixed menu at `y`, but flips it above the cursor if it would run off the bottom. */
+function flipIntoView(el: HTMLElement | null, y: number) {
+  if (!el) return;
+  const h = el.offsetHeight;
+  const vh = window.innerHeight;
+  el.style.maxHeight = `${vh - 16}px`;
+  el.style.overflowY = 'auto';
+  if (y + h > vh - 8) el.style.top = `${Math.max(8, y - h)}px`;
+  else el.style.top = `${y}px`;
+}
+
+async function collectSelah(dir: string, depth = 0): Promise<string[]> {
+  if (depth > 8) return [];
+  const out: string[] = [];
+  let entries: any[] = [];
+  try { entries = await readDir(dir); } catch { return out; }
+  for (const e of entries) {
+    if (!e.name || e.name.startsWith('.') || e.name === 'assets' || e.name === '_attachments') continue;
+    const full = await join(dir, e.name);
+    if (e.isDirectory) out.push(...(await collectSelah(full, depth + 1)));
+    else if (e.name.endsWith('.selah')) out.push(full);
+  }
+  return out;
+}
+
+async function runExport(
+  paths: string[],
+  name: string,
+  confirmAsync: (msg: string) => Promise<boolean>,
+) {
+  if (paths.length === 0) {
+    await confirmAsync('There are no notes to export here.');
+    return;
+  }
+  try {
+    const safe = name.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Selah-notes';
+    const dest = await saveDialog({
+      defaultPath: `${safe}.selahpack`,
+      filters: [{ name: 'Selah note pack', extensions: ['selahpack'] }],
+    });
+    if (!dest) return;
+    const r = await exportPack(paths, dest);
+    await confirmAsync(
+      `Exported ${r.notes} note${r.notes === 1 ? '' : 's'} with ${r.files} media file${r.files === 1 ? '' : 's'}.`
+    );
+  } catch (e: any) {
+    console.error('[export] failed:', e);
+    await confirmAsync(`Export failed: ${e?.message ?? String(e)}`);
   }
 }
 
@@ -1859,7 +1912,7 @@ function NotesTree({
       {ctx && (
         <div
           data-menu className="fixed z-50 bg-[var(--c-bg-panel,#1e2327)] bg-opacity-100 backdrop-blur-none border border-[var(--c-border,#2a3136)] rounded shadow-xl py-1 w-60"
-          style={{ top: ctx.y, left: ctx.x }}
+          ref={(el) => flipIntoView(el, ctx.y)} style={{ top: ctx.y, left: ctx.x }}
           onClick={(e) => e.stopPropagation()}
         >
           {ctx.kind === 'background' && (
@@ -1910,6 +1963,12 @@ function NotesTree({
                 className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
               >
                 <Pencil size={13} /> <span>Rename folder</span>
+              </button>
+              <button
+                onClick={async () => { const p = ctx.folderPath; const n = ctx.folderName; setCtx(null); await runExport(await collectSelah(p), n, confirmAsync); }}
+                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
+              >
+                <Download size={13} /> <span>Export folder…</span>
               </button>
               <button
                 onClick={() => { const p = ctx.folderPath; const n = ctx.folderName; setCtx(null); deleteFolder(p, n); }}
@@ -1965,6 +2024,9 @@ function NotesTree({
                 className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
               >
                 <FileText size={13} /> <span>Export note…</span>
+              </button>
+              <button onClick={async () => { const n = ctx.note; setCtx(null); await runExport([n.path], n.title, confirmAsync); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
+                <Download size={13} /> <span>Export note…</span>
               </button>
               <button onClick={() => { const n = ctx.note; setCtx(null); deleteNote(n); }} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2">
                 <Trash2 size={13} /> <span>Move to trash</span>
@@ -2762,7 +2824,7 @@ function JournalTree({
       {ctx && (
         <div
           data-menu className="fixed z-50 bg-[var(--c-bg-panel,#1e2327)] bg-opacity-100 backdrop-blur-none border border-[var(--c-border,#2a3136)] rounded shadow-xl py-1 w-60"
-          style={{ top: ctx.y, left: ctx.x }}
+          ref={(el) => flipIntoView(el, ctx.y)} style={{ top: ctx.y, left: ctx.x }}
           onClick={(e) => e.stopPropagation()}
         >
           {ctx.kind === 'background' && (
@@ -2789,6 +2851,12 @@ function JournalTree({
               )}
               <button onClick={() => { const y = ctx.year; setCtx(null); createMonth(y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
                 <Plus size={13} /> <span>Add month</span>
+              </button>
+              <button
+                onClick={async () => { const y = ctx.year; setCtx(null); const d = await join(await categoryDir(category), y); await runExport(await collectSelah(d), y, confirmAsync); }}
+                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
+              >
+                <Download size={13} /> <span>Export year…</span>
               </button>
               <button onClick={() => { const y = ctx.year; openPicker('icon', { folderKey: yearKey(y), label: y }, ctx.x, ctx.y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2">
                 <Smile size={13} /> <span>Change icon</span>
@@ -2838,6 +2906,12 @@ function JournalTree({
               <button onClick={() => { const { year, month } = ctx; setCtx(null); createDayEntry(year, month); }} className="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
                 <Plus size={13} /> <span>Add entry</span>
               </button>
+              <button
+                onClick={async () => { const { year, month } = ctx; setCtx(null); const d = await join(await categoryDir(category), year, month); await runExport(await collectSelah(d), `${monthLabel(month)} ${year}`, confirmAsync); }}
+                className="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
+              >
+                <Download size={13} /> <span>Export month…</span>
+              </button>
               <button onClick={() => { const { year, month } = ctx; openPicker('icon', { folderKey: monthKey(year, month), label: `${monthLabel(month)} ${year}` }, ctx.x, ctx.y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2">
                 <Smile size={13} /> <span>Change icon</span>
               </button>
@@ -2863,6 +2937,12 @@ function JournalTree({
                 className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
               >
                 <CalendarDays size={13} /> <span>Change date…</span>
+              </button>
+              <button
+                onClick={async () => { const { year, month, file } = ctx; setCtx(null); const p = await dayFilePath(year, month, file); await runExport([p], file.replace(/\.(selah|md)$/, ''), confirmAsync); }}
+                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
+              >
+                <Download size={13} /> <span>Export entry…</span>
               </button>
               <button
                 onClick={async () => {
@@ -3279,7 +3359,7 @@ function EntriesTree({
       <div
         data-menu
         className="fixed z-50 bg-[var(--c-bg-panel,#1e2327)] bg-opacity-100 backdrop-blur-none border border-[var(--c-border,#2a3136)] rounded shadow-xl py-1 w-60"
-        style={{ top: ctx.y, left: ctx.x }}
+        ref={(el) => flipIntoView(el, ctx.y)} style={{ top: ctx.y, left: ctx.x }}
         onClick={(e) => e.stopPropagation()}
         onContextMenu={(e) => e.preventDefault()}
       >
@@ -3326,6 +3406,13 @@ function EntriesTree({
           className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
         >
           <Calendar size={13} /> <span>Change date…</span>
+        </button>
+        <button
+          type="button"
+          onClick={async () => { const it = ctx.item; setCtx(null); await runExport([it.path], it.title || 'Entry', confirmAsync); }}
+          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
+        >
+          <Download size={13} /> <span>Export entry…</span>
         </button>
         <button
           type="button"
