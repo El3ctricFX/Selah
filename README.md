@@ -3,10 +3,12 @@
 
   # Selah
   
-[![Release](https://img.shields.io/github/v/release/El3ctricFX/Selah)](https://github.com/El3ctricFX/Selah/releases)
-[![Downloads](https://img.shields.io/github/downloads/El3ctricFX/Selah/total)](https://github.com/El3ctricFX/Selah/releases)
-[![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/JSQFShPTkD)
-[![Built with AI](https://img.shields.io/badge/Vibe%20coded%20with-AI-blueviolet)](https://github.com/El3ctricFX/Selah)
+<p align="center">
+  <a href="https://github.com/El3ctricFX/Selah/releases"><img src="https://img.shields.io/github/v/release/El3ctricFX/Selah?style=for-the-badge&labelColor=455A47&color=778E6A&logo=github&logoColor=F7EED7&label=release" alt="Latest release" /></a>
+  <a href="https://github.com/El3ctricFX/Selah/releases"><img src="https://img.shields.io/github/downloads/El3ctricFX/Selah/total?style=for-the-badge&labelColor=455A47&color=E4B662&logo=github&logoColor=F7EED7&label=downloads" alt="Total downloads" /></a>
+  <a href="https://discord.gg/JSQFShPTkD"><img src="https://img.shields.io/badge/discord-join-778E6A?style=for-the-badge&labelColor=455A47&logo=discord&logoColor=F7EED7" alt="Discord" /></a>
+  <a href="https://github.com/El3ctricFX/Selah"><img src="https://img.shields.io/badge/vibe%20coded-ai-E4B662?style=for-the-badge&labelColor=455A47&logo=probot&logoColor=F7EED7" alt="Vibe coded with AI" /></a>
+</p>
 
   **Pause. Reflect. Write. Grow.**
 
