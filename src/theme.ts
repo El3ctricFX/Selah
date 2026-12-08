@@ -2218,6 +2218,28 @@ export function deleteCustomPreset(id: string): void {
   writeCustomPresets(loadCustomPresets().filter((p) => p.id !== id));
 }
 
+/** Merge presets from a shared file into the user's library (never overwrites). */
+export function importCustomPresets(raw: unknown): { added: number; ok: boolean } {
+  const arr: any[] = Array.isArray(raw)
+    ? raw
+    : Array.isArray((raw as any)?.presets)
+    ? (raw as any).presets
+    : [];
+  const incoming: CustomPreset[] = [];
+  for (const p of arr) {
+    if (!p || typeof p.label !== "string" || !p.theme || typeof p.theme !== "object") continue;
+    incoming.push({
+      id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      label: p.label.trim() || "Imported preset",
+      theme: { ...parseTheme(p.theme), mode: "custom" },
+      createdAt: Date.now(),
+    });
+  }
+  if (incoming.length === 0) return { added: 0, ok: true };
+  const ok = writeCustomPresets([...incoming, ...loadCustomPresets()]);
+  return { added: incoming.length, ok };
+}
+
 export function useCustomPresets(): CustomPreset[] {
   const [list, setList] = useState<CustomPreset[]>(() => loadCustomPresets());
   useEffect(() => {

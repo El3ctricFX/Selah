@@ -18,6 +18,7 @@ import {
   useCustomPresets,
   addCustomPreset,
   deleteCustomPreset,
+  importCustomPresets,
   type ThemeMode,
   type ThemeColors,
   type ThemeBackground,
@@ -170,6 +171,61 @@ export default function AppearancePanel() {
     setTimeout(() => setPresetMsg(null), 3000);
   };
 
+  const exportMyPresets = async () => {
+    if (customPresets.length === 0) return;
+    try {
+      const { save } = await import("@tauri-apps/plugin-dialog");
+      const { writeTextFile } = await import("@tauri-apps/plugin-fs");
+      const dest = await save({
+        defaultPath: "selah-presets.json",
+        filters: [{ name: "Selah presets", extensions: ["json"] }],
+      });
+      if (!dest) return;
+      const payload = {
+        kind: "selah-presets",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        presets: customPresets.map((p) => ({ label: p.label, theme: p.theme })),
+      };
+      await writeTextFile(dest, JSON.stringify(payload, null, 2));
+      setPresetMsg({
+        text: `Exported ${customPresets.length} preset${customPresets.length === 1 ? "" : "s"}.`,
+      });
+    } catch (e: any) {
+      console.error("[theme] export presets failed:", e);
+      setPresetMsg({ text: `Export failed: ${e?.message ?? String(e)}`, error: true });
+    }
+    setTimeout(() => setPresetMsg(null), 3000);
+  };
+
+  const importMyPresets = async () => {
+    try {
+      const { open } = await import("@tauri-apps/plugin-dialog");
+      const { readTextFile } = await import("@tauri-apps/plugin-fs");
+      const picked = await open({
+        multiple: false,
+        filters: [{ name: "Selah presets", extensions: ["json"] }],
+      });
+      if (!picked || typeof picked !== "string") return;
+      const parsed = JSON.parse(await readTextFile(picked));
+      const { added, ok } = importCustomPresets(parsed);
+      if (added === 0) {
+        setPresetMsg({ text: "No valid presets found in that file.", error: true });
+      } else if (!ok) {
+        setPresetMsg({
+          text: "Couldn't save (storage full?). Try importing fewer presets, or ones without background images.",
+          error: true,
+        });
+      } else {
+        setPresetMsg({ text: `Imported ${added} preset${added === 1 ? "" : "s"}.` });
+      }
+    } catch (e: any) {
+      console.error("[theme] import presets failed:", e);
+      setPresetMsg({ text: `Import failed: ${e?.message ?? String(e)}`, error: true });
+    }
+    setTimeout(() => setPresetMsg(null), 3000);
+  };
+
   const pickCSSFile = async () => {
     try {
       const { open } = await import("@tauri-apps/plugin-dialog");
@@ -286,6 +342,26 @@ export default function AppearancePanel() {
               className="flex items-center gap-1 px-3 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded flex-shrink-0"
             >
               <Save size={11} /> Save
+            </button>
+          </div>
+
+          <div className="flex gap-1.5 mb-2">
+            <button
+              type="button"
+              onClick={() => void exportMyPresets()}
+              disabled={customPresets.length === 0}
+              className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] bg-[#2a3136] hover:bg-[#30363d] disabled:opacity-40 disabled:cursor-not-allowed border border-[#30363d] rounded text-gray-200"
+              title="Save all of your presets to a file you can share"
+            >
+              <Download size={11} /> Export my presets
+            </button>
+            <button
+              type="button"
+              onClick={() => void importMyPresets()}
+              className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] bg-[#2a3136] hover:bg-[#30363d] border border-[#30363d] rounded text-gray-200"
+              title="Add presets from a file someone shared with you"
+            >
+              <Upload size={11} /> Import presets
             </button>
           </div>
 

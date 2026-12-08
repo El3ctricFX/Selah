@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Restore the pointer cursor on every enabled button.
+ * Browsers default <button> to `cursor: default`, which is why the
+ * preset import/export (and every other <button> without an explicit
+ * cursor utility) felt dead on hover. Disabled buttons keep their own
+ * `disabled:cursor-not-allowed` — this rule only targets `:not(:disabled)`
+ * so nothing fights. */
+button:not(:disabled) {
+  cursor: pointer;
+}
+
 :root {
   --c-bg: #0f1315;
   --c-surface: #161a1d;
