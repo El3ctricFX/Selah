@@ -1,4 +1,5 @@
 // src/templates.ts
+import { useEffect, useState } from "react";
 import { readTextFile } from "@tauri-apps/plugin-fs";
 import { join } from "@tauri-apps/api/path";
 import { writeFileAtomic } from "./safeWrite";
@@ -23,6 +24,41 @@ export function setTemplateVault(p: string | null) {
     vaultRoot = p;
 }
 
+// ── Live template store ────────────────────────────────────────────────
+// Settings → Templates and the command palette both read through this,
+// so a save updates every mounted view immediately instead of waiting
+// for a vault refresh.
+
+type TemplateListener = (data: TemplateData) => void;
+
+let cache: TemplateData = { templates: [], defaults: {} };
+const listeners = new Set<TemplateListener>();
+
+function setCache(next: TemplateData) {
+    cache = next;
+    listeners.forEach((fn) => {
+        try { fn(cache); } catch { /* a dead consumer must not break saving */ }
+    });
+}
+
+export function getTemplateDataSnapshot(): TemplateData {
+    return cache;
+}
+
+export function subscribeTemplateData(fn: TemplateListener): () => void {
+    listeners.add(fn);
+    fn(cache);                       // fire immediately with current state
+    return () => { listeners.delete(fn); };
+}
+
+/** React hook — returns the live template data and re-renders on every
+ *  save from anywhere in the app. */
+export function useTemplateData(): TemplateData {
+    const [data, setData] = useState<TemplateData>(() => cache);
+    useEffect(() => subscribeTemplateData(setData), []);
+    return data;
+}
+
 const norm = (p: string) => p.replace(/\\/g, "/");
 
 /** Strip leading spaces/tabs from every line so `##` headings survive
@@ -43,25 +79,33 @@ async function readMeta(vault: string): Promise<any> {
 }
 
 export async function loadTemplateData(vault: string | null = vaultRoot): Promise<TemplateData> {
-    if (!vault) return { templates: [], defaults: {} };
+    if (!vault) {
+        setCache({ templates: [], defaults: {} });
+        return cache;
+    }
     const meta = await readMeta(vault);
-    return {
+    setCache({
         templates: Array.isArray(meta.templates) ? meta.templates : [],
         defaults:
             meta.templateDefaults && typeof meta.templateDefaults === "object"
             ? meta.templateDefaults
             : {},
-    };
+    });
+    return cache;
 }
 
 export async function saveTemplateData(vault: string, data: TemplateData): Promise<void> {
     const meta = await readMeta(vault);
-    meta.templates = data.templates.map((t) => ({ ...t, body: stripLeadingIndent(t.body) }));
+    const templates = data.templates.map((t) => ({ ...t, body: stripLeadingIndent(t.body) }));
+    meta.templates = templates;
     meta.templateDefaults = data.defaults;
     await writeFileAtomic(
         await join(vault, ".vault_metadata.json"),
                           JSON.stringify(meta, null, 2)
     );
+    // Push fresh data into every subscriber (Settings list, command palette…)
+    setCache({ templates, defaults: data.defaults });
+    // Keep the legacy event for anything still listening to it.
     window.dispatchEvent(new Event("metadata-changed"));
 }
 
@@ -130,6 +174,58 @@ export interface TemplatePreset {
 }
 
 export const TEMPLATE_PRESETS: TemplatePreset[] = [
+{
+    id: "daily-blessings",
+    name: "Daily Blessings",
+    icon: "💝",
+    description: "Centered, colorful blessings list",
+    body: `<div align="center">
+
+# **{{c=yellow}}💝 {{/}}****{{c=green}}Daily{{/}}** *{{c=blue}}Blessings🙏 {{/}}*
+
+</div>
+
+---
+
+<div align="center">
+
+* replace
+*
+
+</div>
+
+---
+`,
+},
+{
+    id: "prayer-rainbow",
+    name: "Prayer",
+    icon: "🙏",
+    description: "Rainbow title, prayer text, Lord's Prayer verse, closing blessing",
+    body: `<div align="center">
+
+# {{c=red}}✝️ P{{/}}{{c=orange}}r{{/}}{{c=yellow}}a{{/}}{{c=green}}y{{/}}{{c=blue}}e{{/}}{{c=purple}}r{{/}}{{c=pink}}s{{/}}{{c=purple}}🙏 {{/}}
+
+</div>
+
+---
+
+<div align="center">
+
+Prayer Here
+
+</div>
+
+::: scripture reference="Matthew 6:9-13" text="9 After this manner therefore pray ye: Our Father which art in heaven, Hallowed be thy name.&#10;10 Thy kingdom come. Thy will be done in earth, as it is in heaven.&#10;11 Give us this day our daily bread.&#10;12 And forgive us our debts, as we forgive our debtors.&#10;13 And lead us not into temptation, but deliver us from evil: For thine is the kingdom, and the power, and the glory, for ever. Amen." collapsed="false"
+
+<div align="center">
+
+**IN THE** **{{c=yellow}}MIGHTY NAME{{/}}** **OF** **{{c=green}}THE FATHER{{/}}****,** **{{c=yellow}}THE SON{{/}}****, AND THE** **{{c=blue}}HOLY SPIRIT{{/}}**\\
+**{{c=red}}WE PRAY{{/}}**\\
+**{{c=red}}A{{/}}****{{c=yellow}}M{{/}}****{{c=blue}}E{{/}}****{{c=pink}}N{{/}}**
+
+</div>`,
+},
     {
         id: "daily-reflection",
         name: "Daily Reflection",

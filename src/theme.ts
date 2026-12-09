@@ -1977,7 +1977,10 @@ export function applyTheme(theme: Theme): void {
     root.style.setProperty(CSS_VAR_MAP[k], v);
   }
   root.setAttribute("data-theme", theme.mode);
-  root.style.colorScheme = theme.mode === "light" ? "light" : "dark";
+  // Decide light/dark from the theme's actual background, not its mode
+  // string, so custom light themes (Sakura, Sepia, Tundra…) get light
+  // native controls and custom dark themes (Nord, etc.) get dark ones.
+  root.style.colorScheme = isLightHex(theme.colors.bg) ? "light" : "dark";
 
   // Background-image plumbing. The CSS uses these body classes to decide
   // which panels should become translucent.

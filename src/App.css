@@ -1114,6 +1114,35 @@ body.theme-separate-tints.theme-scope-sidebar.theme-has-bg .content-shell [class
   cursor: w-resize;
 }
 
+/* ── Native <select> dropdowns follow the theme ───────────────────────
+ * The popup list is drawn by the OS, so it needs explicit colors and the
+ * right color-scheme or it shows white (or black) regardless of theme. */
+select {
+  color-scheme: dark;
+  color: var(--c-text);
+}
+body.theme-light-surface select {
+  color-scheme: light;
+}
+select option,
+select optgroup {
+  background-color: var(--c-elevated) !important;
+  color: var(--c-text) !important;
+}
+select option:checked,
+select option:hover {
+  background-color: var(--c-accent) !important;
+  color: #ffffff !important;
+}
+input[type="date"],
+input[type="color"] {
+  color-scheme: dark;
+}
+body.theme-light-surface input[type="date"],
+body.theme-light-surface input[type="color"] {
+  color-scheme: light;
+}
+
 /* Spell check squiggle */
 .spell-error {
   text-decoration: underline wavy #f87171 !important;
