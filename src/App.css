@@ -1114,33 +1114,71 @@ body.theme-separate-tints.theme-scope-sidebar.theme-has-bg .content-shell [class
   cursor: w-resize;
 }
 
-/* ── Native <select> dropdowns follow the theme ───────────────────────
- * The popup list is drawn by the OS, so it needs explicit colors and the
- * right color-scheme or it shows white (or black) regardless of theme. */
+/* ═══════════════════════════════════════════════════════════════════════
+ *  Native Selects — Ultimate Override
+ *  WebView2 ignores background-color on <select> unless we force
+ *  appearance: none. This fixes both the black button and the white popup.
+ * ═══════════════════════════════════════════════════════════════════════ */
+
 select {
-  color-scheme: dark;
-  color: var(--c-text);
+  /* 1. Strip the native OS button */
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+
+  /* 2. Restore padding and font size so it doesn't shrink */
+  font-family: inherit !important;
+  font-size: 0.75rem !important; /* Matches text-xs */
+  line-height: 1.25rem !important;
+  padding: 0.375rem 2rem 0.375rem 0.75rem !important; /* py-1.5, px-3, right side for arrow */
+
+  /* 3. Force theme colors */
+  background-color: var(--c-elevated) !important;
+  color: var(--c-text) !important;
+  border: 1px solid var(--c-border) !important;
+  border-radius: 0.375rem !important;
+
+  /* 4. Manually draw the dropdown arrow */
+  background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%239ca3af%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.75rem center !important;
+  background-size: 0.65rem auto !important;
 }
-body.theme-light-surface select {
-  color-scheme: light;
-}
+
+/* 5. Force the dropdown menu to be dark */
 select option,
 select optgroup {
   background-color: var(--c-elevated) !important;
   color: var(--c-text) !important;
+  padding: 0.5rem !important;
 }
+
 select option:checked,
 select option:hover {
   background-color: var(--c-accent) !important;
   color: #ffffff !important;
 }
+
+/* 5. Light mode overrides */
+body.theme-light-surface select {
+  background-color: var(--c-surface) !important;
+  color-scheme: light !important;
+  background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%234b5563%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E") !important;
+}
+
+body.theme-light-surface select option {
+  background-color: var(--c-elevated) !important;
+  color: var(--c-text) !important;
+}
+
+/* 6. Date and Color inputs */
 input[type="date"],
 input[type="color"] {
-  color-scheme: dark;
+  color-scheme: dark !important;
 }
 body.theme-light-surface input[type="date"],
 body.theme-light-surface input[type="color"] {
-  color-scheme: light;
+  color-scheme: light !important;
 }
 
 /* Spell check squiggle */

@@ -17,6 +17,77 @@ import {
     type VaultNote, type LoadedPack, type ImportPlan, type PlannedRef,
 } from "./notePorting";
 
+// ── Custom Dropdown Component ──────────────────────────────────────────
+function CustomDropdown({
+    value,
+    onChange,
+    options,
+    placeholder = "Select..."
+}: {
+    value: string;
+    onChange: (val: string) => void;
+    options: { value: string; label: string; icon?: string }[];
+    placeholder?: string;
+}) {
+    const [isOpen, setIsOpen] = useState(false);
+    const dropdownRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const handleClickOutside = (e: MouseEvent) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+                setIsOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const selectedOption = options.find(o => o.value === value);
+
+    return (
+        <div className="relative" ref={dropdownRef}>
+        <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full flex items-center justify-between bg-[#131819] border border-[#2a3136] rounded px-2 py-1.5 text-xs text-gray-200 outline-none hover:border-[#30363d] transition-colors"
+        >
+        <span className="flex items-center gap-1.5 truncate">
+        {selectedOption ? (
+            <>
+            {selectedOption.icon && <span>{selectedOption.icon}</span>}
+            {selectedOption.label}
+            </>
+        ) : (
+            <span className="text-gray-500">{placeholder}</span>
+        )}
+        </span>
+        <ChevronDown size={12} className={`text-gray-500 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+        </button>
+
+        {isOpen && (
+            <div className="absolute z-50 w-full mt-1 bg-[#1e2327] border border-[#2a3136] rounded shadow-lg max-h-60 overflow-y-auto py-1">
+            {options.map((opt) => (
+                <button
+                key={opt.value}
+                type="button"
+                onClick={() => {
+                    onChange(opt.value);
+                    setIsOpen(false);
+                }}
+                className={`w-full text-left px-3 py-1.5 text-xs flex items-center gap-2 hover:bg-[#2a3136] transition-colors ${
+                    value === opt.value ? "text-blue-400 bg-[#161a1d]" : "text-gray-300"
+                }`}
+                >
+                {opt.icon && <span>{opt.icon}</span>}
+                {opt.label}
+                </button>
+            ))}
+            </div>
+        )}
+        </div>
+    );
+}
+
 type Cat = { id: string; name: string; icon: string; mode: string; dirName: string };
 
 type ExportNode = {
@@ -842,18 +913,17 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
             <div className={`grid ${!["journal", "journals", "daily", "diary", "entries", "gallery", "abba"].includes(String(cats.find(c => c.id === catId)?.mode || "").toLowerCase()) ? "grid-cols-2" : "grid-cols-1"} gap-2 mb-3`}>
             <div>
             <label className="text-[10px] uppercase tracking-wider text-gray-500 block mb-1">Destination category</label>
-            <select
-            value={catId} onChange={(e) => {
-                setCatId(e.target.value);
-                setSelectedFolder("");
-                setIsCreatingFolder(false);
-                setNewFolderName("");
-            }}
-            className="w-full bg-[#131819] border border-[#2a3136] rounded px-2 py-1.5 text-xs text-gray-200 outline-none"
-            >
-            {cats.length === 0 && <option value="">No categories — create one first</option>}
-            {cats.map((c) => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
-            </select>
+            <CustomDropdown
+                value={catId}
+                placeholder="No categories — create one first"
+                onChange={(val) => {
+                    setCatId(val);
+                    setSelectedFolder("");
+                    setIsCreatingFolder(false);
+                    setNewFolderName("");
+                }}
+                options={cats.map((c) => ({ value: c.id, label: c.name, icon: c.icon }))}
+            />
             </div>
 
             {/* Folder Dropdown for Notes Categories */}
@@ -861,22 +931,22 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
                 <div>
                 <label className="text-[10px] uppercase tracking-wider text-gray-500 block mb-1">Into folder (optional)</label>
                 {!isCreatingFolder ? (
-                    <select
+                    <CustomDropdown
                         value={selectedFolder}
-                        onChange={(e) => {
-                            if (e.target.value === "__NEW__") {
+                        onChange={(val) => {
+                            if (val === "__NEW__") {
                                 setIsCreatingFolder(true);
                                 setSelectedFolder("");
                             } else {
-                                setSelectedFolder(e.target.value);
+                                setSelectedFolder(val);
                             }
                         }}
-                        className="w-full bg-[#131819] border border-[#2a3136] rounded px-2 py-1.5 text-xs text-gray-200 outline-none"
-                    >
-                        <option value="">(Root - No folder)</option>
-                        {folders.map(f => <option key={f} value={f}>{f}</option>)}
-                        <option value="__NEW__">+ Create new folder...</option>
-                    </select>
+                        options={[
+                            { value: "", label: "(Root - No folder)" },
+                            ...folders.map(f => ({ value: f, label: f })),
+                            { value: "__NEW__", label: "+ Create new folder..." }
+                        ]}
+                    />
                 ) : (
                     <div className="flex gap-2">
                         <input

@@ -6,7 +6,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { join } from "@tauri-apps/api/path";
 import {
-    Plus, Trash2, Pencil, Download, Check, X, Smile, ArrowDownToLine, ArrowUpFromLine,
+    Plus, Trash2, Pencil, Download, Check, X, Smile, ArrowDownToLine, ArrowUpFromLine, ChevronDown,
 } from "lucide-react";
 import { parseNoteFile } from "./noteFormat";
 import {
@@ -32,6 +32,77 @@ const btn =
 "flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[#2a3136] hover:bg-[#30363d] border border-[#30363d] rounded text-gray-200 disabled:opacity-40 cursor-pointer";
 const primary =
 "flex items-center gap-1.5 px-3 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 text-white rounded disabled:opacity-40 cursor-pointer font-medium";
+
+// ── Custom Dropdown Component ──────────────────────────────────────────
+function CustomDropdown({
+    value,
+    onChange,
+    options,
+    placeholder = "Select..."
+}: {
+    value: string;
+    onChange: (val: string) => void;
+    options: { value: string; label: string; icon?: string }[];
+    placeholder?: string;
+}) {
+    const [isOpen, setIsOpen] = useState(false);
+    const dropdownRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const handleClickOutside = (e: MouseEvent) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+                setIsOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const selectedOption = options.find(o => o.value === value);
+
+    return (
+        <div className="relative w-full" ref={dropdownRef}>
+            <button
+                type="button"
+                onClick={() => setIsOpen(!isOpen)}
+                className="w-full flex items-center justify-between bg-[#131819] border border-[#2a3136] rounded px-2 py-1.5 text-xs text-gray-200 outline-none hover:border-[#30363d] transition-colors"
+            >
+                <span className="flex items-center gap-1.5 truncate">
+                    {selectedOption ? (
+                        <>
+                            {selectedOption.icon && <span>{selectedOption.icon}</span>}
+                            {selectedOption.label}
+                        </>
+                    ) : (
+                        <span className="text-gray-500">{placeholder}</span>
+                    )}
+                </span>
+                <ChevronDown size={12} className={`text-gray-500 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+            </button>
+
+            {isOpen && (
+                <div className="absolute z-50 w-full mt-1 bg-[#1e2327] border border-[#2a3136] rounded shadow-lg max-h-60 overflow-y-auto py-1">
+                    {options.map((opt) => (
+                        <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => {
+                                onChange(opt.value);
+                                setIsOpen(false);
+                            }}
+                            className={`w-full text-left px-3 py-1.5 text-xs flex items-center gap-2 hover:bg-[#2a3136] transition-colors ${
+                                value === opt.value ? "text-blue-400 bg-[#161a1d]" : "text-gray-300"
+                            }`}
+                        >
+                            {opt.icon && <span>{opt.icon}</span>}
+                            {opt.label}
+                        </button>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+}
 
 const newId = () => `tpl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -424,18 +495,16 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
                 <div className="text-xs text-gray-200 truncate">{t.label}</div>
                 <div className="text-[10px] text-gray-600">{t.hint}</div>
                 </div>
-                <select
-                value={data.templates.some((x) => x.id === data.defaults[t.key]) ? data.defaults[t.key] : ""}
-                onChange={(e) => setDefault(t.key, e.target.value)}
-                className="w-48 bg-[#131819] border border-[#2a3136] rounded px-2 py-1.5 text-xs text-gray-200 outline-none"
-                >
-                <option value="">None</option>
-                {data.templates.map((x) => (
-                    <option key={x.id} value={x.id}>
-                    {x.icon} {x.name}
-                    </option>
-                ))}
-                </select>
+                <div className="w-48 flex-shrink-0">
+                <CustomDropdown
+                    value={data.templates.some((x) => x.id === data.defaults[t.key]) ? data.defaults[t.key] : ""}
+                    onChange={(val) => setDefault(t.key, val)}
+                    options={[
+                        { value: "", label: "None" },
+                        ...data.templates.map((x) => ({ value: x.id, label: x.name, icon: x.icon })),
+                    ]}
+                />
+                </div>
                 </div>
             ))}
             </div>
