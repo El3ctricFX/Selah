@@ -135,6 +135,9 @@ import {
   deleteImageFromNoteAssets,
   imageGalleryToAssetUrls,
   imageGalleryToRelativePaths,
+  htmlImagesToRelativePaths,
+  htmlImagesToAssetUrls,
+  healAssetUrls,
 } from "./imageAssets";
 import {
   canonicalizeUrl,
@@ -2980,7 +2983,8 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
         const withVideos = videoSrcsToRelativePaths(withImgs, noteDirOf(path));
         const withAudio = audioSrcsToRelativePaths(withVideos, noteDirOf(path));
         const withDm = dmarchiveSrcsToRelativePaths(withAudio, noteDirOf(path));
-        const body = imageGalleryToRelativePaths(withDm, noteDirOf(path));
+        const withGallery = imageGalleryToRelativePaths(withDm, noteDirOf(path));
+        const body = htmlImagesToRelativePaths(withGallery, noteDirOf(path));
         const wordCount = countWords(body);
         onWordCountChange?.(wordCount);
 
@@ -3751,7 +3755,10 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
           onFrontmatterLoaded?.(frontmatter);
           onWordCountChange?.(countWords(body));
 
-          const withImgs = markdownImagesToAssetUrls(body, noteDirOf(path));
+          const withImgs = htmlImagesToAssetUrls(
+            markdownImagesToAssetUrls(healAssetUrls(body, path), noteDirOf(path)),
+            noteDirOf(path)
+          );
           const withVideos = videoSrcsToAssetUrls(withImgs, noteDirOf(path));
           const withAudio = audioSrcsToAssetUrls(withVideos, noteDirOf(path));
           const withDmArchives = dmarchiveSrcsToAssetUrls(

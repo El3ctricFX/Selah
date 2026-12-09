@@ -342,7 +342,7 @@ function splitImageWidthSuffix(url: string): [string, string] {
 }
 
 export function markdownImagesToAssetUrls(md: string, noteDir: string): string {
-  return md.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (match, alt, url) => {
+  return md.replace(/!\[([^\]]*)\]\(((?:[^()]|\([^)]*\))+)\)/g, (match, alt, url) => {
     if (/^(https?:|data:|blob:|asset:)/i.test(url)) return match;
     if (url.startsWith("http://asset.localhost/")) return match;
 
@@ -360,7 +360,7 @@ export function markdownImagesToAssetUrls(md: string, noteDir: string): string {
 }
 
 export function markdownImagesToRelativePaths(md: string, noteDir: string): string {
-  return md.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (match, alt, url) => {
+  return md.replace(/!\[([^\]]*)\]\(((?:[^()]|\([^)]*\))+)\)/g, (match, alt, url) => {
     const [cleanUrl, widthSuffix] = splitImageWidthSuffix(url);
 
     let absPath: string | null = null;
@@ -592,4 +592,60 @@ export function coverValueToAbsolute(
   if (ABSOLUTE_PATH.test(coverValue)) return coverValue;
   const sep = noteDir.includes("\\") ? "\\" : "/";
   return noteDir.replace(/[\\/]+$/, "") + sep + coverValue.replace(/^[\\/]+/, "");
+}
+
+// ── HTML <img> portability (captioned images are saved as raw HTML) ─────
+export function htmlImagesToRelativePaths(md: string, noteDir: string): string {
+  return md.replace(/(<img\b[^>]*?\bsrc=")([^"]+)(")/g, (m, pre, url, post) => {
+    const [cleanUrl, suffix] = splitImageWidthSuffix(url);
+    const absPath = assetUrlToAbsolutePath(cleanUrl);
+    if (!absPath) return m;
+    const normNote = noteDir.replace(/\\/g, "/").replace(/\/+$/, "");
+    const normAbs = absPath.replace(/\\/g, "/");
+    if (!normAbs.startsWith(normNote + "/")) return m;
+    const rel = normAbs.slice(normNote.length + 1);
+    return pre + encodeAssetPath(rel) + suffix + post;
+  });
+}
+
+export function htmlImagesToAssetUrls(md: string, noteDir: string): string {
+  return md.replace(/(<img\b[^>]*?\bsrc=")([^"]+)(")/g, (m, pre, src, post) => {
+    if (/^(https?:|data:|blob:|asset:)/i.test(src)) return m;
+    const decoded = safeDecode(src);
+    const sep = noteDir.includes("\\") ? "\\" : "/";
+    const abs = noteDir.replace(/[\\/]+$/, "") + sep + decoded;
+    try {
+      return pre + convertFileSrc(abs) + post;
+    } catch {
+      return m;
+    }
+  });
+}
+
+/**
+ * Repairs asset URLs that still point at an old vault location (e.g. after
+ * the vault folder was renamed). Any asset URL containing
+ * `/assets/<this note's name>/` is re-pointed at this note's real folder.
+ */
+export function healAssetUrls(text: string, notePath: string): string {
+  const slash = Math.max(notePath.lastIndexOf("/"), notePath.lastIndexOf("\\"));
+  const noteDir = notePath.substring(0, slash).replace(/\\/g, "/").replace(/\/+$/, "");
+  const base = notePath.substring(slash + 1).replace(/\.(selah|md)$/i, "");
+  const marker = `/${ASSETS_DIR}/${base}/`;
+  const re =
+  /(?:https?:\/\/asset\.localhost|asset:\/\/localhost)\/(?:%[0-9A-Fa-f]{2}|[^\s"'<>`\\()]|\([^)]*\))+/g;
+  return text.replace(re, (full) => {
+    const [url, suffix] = splitImageWidthSuffix(full);
+    const abs = assetUrlToAbsolutePath(url);
+    if (!abs) return full;
+    const norm = abs.replace(/\\/g, "/");
+    if (norm.startsWith(noteDir + "/")) return full;
+    const i = norm.lastIndexOf(marker);
+    if (i === -1) return full;
+    try {
+      return convertFileSrc(noteDir + marker + norm.slice(i + marker.length)) + suffix;
+    } catch {
+      return full;
+    }
+  });
 }
