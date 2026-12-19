@@ -9,7 +9,7 @@ import {
   List, Code2, Copy, Plus, Check, Maximize2, Minimize2, LayoutGrid, Zap, ExternalLink,
 } from "lucide-react";
 import {
-  mkdir, exists, rename as renameFs, readDir, readTextFile,
+  exists, rename as renameFs, readDir, readTextFile,
 } from "@tauri-apps/plugin-fs";
 import { join } from "@tauri-apps/api/path";
 import { convertFileSrc } from "@tauri-apps/api/core";
@@ -627,7 +627,7 @@ useEffect(() => {
       const mPath = await join(monthDir, `_${year}-${pad(month + 1)}-Month.selah`);
       const yPath = await join(journalDir, String(year), `_${year}-Year.selah`);
 
-      try { await mkdir(monthDir, { recursive: true }); } catch (e) {
+      try { /* month folder is created only when a note is actually saved */ } catch (e) {
         console.error("[journal] could not create month dir:", monthDir, e);
       }
       try {

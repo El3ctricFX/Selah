@@ -46,6 +46,7 @@ import {
   copyFile,
   rename as fsRename,
   exists as fsExists,
+  mkdir,
 } from "@tauri-apps/plugin-fs";
 import { join } from "@tauri-apps/api/path";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
@@ -196,6 +197,10 @@ type NoteEntry = {
 function noteDirOf(notePath: string): string {
   const lastSlash = Math.max(notePath.lastIndexOf("/"), notePath.lastIndexOf("\\"));
   return notePath.substring(0, lastSlash);
+}
+
+async function ensureParentDir(p: string): Promise<void> {
+  try { await mkdir(noteDirOf(p), { recursive: true }); } catch {}
 }
 
 /** Path of a saved file relative to the note's folder (portable). */
@@ -2950,6 +2955,7 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
         if (raw === null) {
           frontmatterRef.current = { ...frontmatterRef.current, ...patch };
           isNewFileRef.current = false;
+          await ensureParentDir(path);
           await writeFileAtomic(path, serializeNoteFile(frontmatterRef.current, ""));
           lastSaveAtRef.current = Date.now();
           window.dispatchEvent(new CustomEvent("file-changed", { detail: { path } }));
@@ -3010,6 +3016,7 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
         }
         frontmatterRef.current = fm;
 
+        await ensureParentDir(path);
         // Atomic, crash-safe write. Never touches the original until the
         // new content is fully staged in a sibling .tmp file.
         const encSalt = typeof fm.encSalt === "string" ? fm.encSalt : "";
