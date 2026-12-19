@@ -801,6 +801,8 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
     const [templateIdx, setTemplateIdx] = useState(0);
     const templateRefIdRef = useRef<string | null>(null);
     const [linkQuery, setLinkQuery] = useState("");
+    const [linkIdx, setLinkIdx] = useState(0);
+    useEffect(() => { setLinkIdx(0); }, [linkQuery, linkPickerOpen]);
     const [resolveLink, setResolveLink] = useState<{
       targetName: string;
       displayText: string;
@@ -5639,8 +5641,14 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
         onChange={(e) => setLinkQuery(e.target.value)}
         placeholder="Search notes…"
         onKeyDown={(e) => {
-          if (e.key === "Enter" && filteredNotes[0]) {
-            insertNoteLink(filteredNotes[0]);
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setLinkIdx((i) => Math.min(i + 1, filteredNotes.length - 1));
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setLinkIdx((i) => Math.max(i - 1, 0));
+          } else if (e.key === "Enter" && filteredNotes[0]) {
+            insertNoteLink(filteredNotes[Math.min(linkIdx, filteredNotes.length - 1)] || filteredNotes[0]);
           } else if (e.key === "Escape") {
             closeLinkPicker();
           }
@@ -5659,9 +5667,12 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
           No matches.
           </div>
         )}
-        {filteredNotes.map((n) => (
+        {filteredNotes.map((n, i) => (
           <button
           key={n.path}
+          style={i === linkIdx ? { backgroundColor: "var(--c-border)" } : undefined}
+          ref={(el) => { if (el && i === linkIdx) el.scrollIntoView({ block: "nearest" }); }}
+          onMouseEnter={() => setLinkIdx(i)}
           onMouseDown={(e) => {
             e.preventDefault();
             insertNoteLink(n);
