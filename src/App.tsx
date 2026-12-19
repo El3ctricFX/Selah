@@ -765,7 +765,7 @@ export default function App() {
   // Ctrl+Shift+N → new window on the current vault.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "n") {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "n") {
         e.preventDefault();
         invoke("open_new_window", { vault: vaultPath }).catch((err) =>
         console.error("[app] open_new_window failed:", err)
