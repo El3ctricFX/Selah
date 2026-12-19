@@ -958,6 +958,10 @@ useEffect(() => {
   };
 
   const openCoverPanel = () => {
+    if (coverPickerOpen) {
+      setCoverPickerOpen(false);
+      return;
+    }
     const W = 560;
     setPickerPos({
       x: Math.max(20, Math.floor(window.innerWidth / 2 - W / 2)),
