@@ -1,7 +1,7 @@
 // src/VideoBlock.tsx
 import { createReactBlockSpec } from "@blocknote/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { exists, remove, readFile } from "@tauri-apps/plugin-fs";
+import { exists, remove } from "@tauri-apps/plugin-fs";
 import { openPath } from "@tauri-apps/plugin-opener";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
@@ -13,6 +13,8 @@ import {
   Wand2,
   AlertTriangle,
   Maximize2, // <-- Add this line
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { useNoteMode } from "./useNoteMode";
 import { useNoteContext } from "./NoteContext";
@@ -72,6 +74,14 @@ function fmtEta(s: number): string {
   const m = Math.floor(s / 60);
   const sec = s % 60;
   return `~${m}m ${sec.toString().padStart(2, "0")}s left`;
+}
+
+function formatTime(sec: number): string {
+  if (!isFinite(sec) || sec < 0) return "0:00";
+  const total = Math.floor(sec);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
 /**
@@ -140,15 +150,30 @@ export const createVideo = createReactBlockSpec(
         percent: 0,
         etaSec: -1,
       });
+      const [reloadTick, setReloadTick] = useState(0);
       const videoRef = useRef<HTMLVideoElement>(null);
+      const playerRef = useRef<HTMLDivElement>(null);
+      const [isPlaying, setIsPlaying] = useState(false);
+      const [duration, setDuration] = useState(0);
+      const [currentTime, setCurrentTime] = useState(0);
+      const [volume, setVolume] = useState(1);
+      const [muted, setMuted] = useState(false);
+      const [isFullscreen, setIsFullscreen] = useState(false);
+      const draggingRef = useRef(false);
 
       const toggleFullscreen = useCallback(() => {
-        if (!videoRef.current) return;
+        if (!playerRef.current) return;
         if (document.fullscreenElement) {
           document.exitFullscreen().catch(console.error);
         } else {
-          videoRef.current.requestFullscreen().catch(console.error);
+          playerRef.current.requestFullscreen().catch(console.error);
         }
+      }, []);
+
+      useEffect(() => {
+        const onChange = () => setIsFullscreen(!!document.fullscreenElement);
+        document.addEventListener("fullscreenchange", onChange);
+        return () => document.removeEventListener("fullscreenchange", onChange);
       }, []);
 
 
@@ -175,6 +200,9 @@ export const createVideo = createReactBlockSpec(
         setUsingProxy(false);
         setErrorMsg("");
         setProgress({ percent: 0, etaSec: -1 });
+        setIsPlaying(false);
+        setCurrentTime(0);
+        setDuration(0);
 
         if (!src) {
           setPhase("ready");
@@ -229,12 +257,9 @@ export const createVideo = createReactBlockSpec(
             if (cancelled) return;
 
             if (isProxy) {
-              // Use a Blob URL for the proxy to bypass NixOS WebKit asset:// issues
-              const bytes = await readFile(toLoad);
-              const blob = new Blob([bytes as any], { type: "video/webm" });
-              setPlayable(URL.createObjectURL(blob));
+              const url = await invoke<string>("serve_video_url", { path: toLoad });
+              setPlayable(url);
             } else {
-              // Stream the original file from disk
               setPlayable(convertFileSrc(toLoad));
             }
             setUsingProxy(isProxy);
@@ -266,7 +291,7 @@ export const createVideo = createReactBlockSpec(
           cancelled = true;
           clearProbe();
         };
-      }, [src, absOriginal, proxyPath, noteDir]);
+      }, [src, absOriginal, proxyPath, noteDir, reloadTick]);
 
       // ── Subscribe to progress events while generating ───────────────────
       useEffect(() => {
@@ -297,7 +322,38 @@ export const createVideo = createReactBlockSpec(
 
       const onVideoLoadedMetadata = useCallback(() => {
         clearProbe();
+        const v = videoRef.current;
+        if (v && isFinite(v.duration) && v.duration > 0) setDuration(v.duration);
       }, []);
+
+      const togglePlay = useCallback(() => {
+        const v = videoRef.current;
+        if (!v) return;
+        if (v.paused) v.play().catch(console.error);
+        else v.pause();
+      }, []);
+
+      const toggleMute = useCallback(() => {
+        setMuted((m) => !m);
+      }, []);
+
+      const changeVolume = useCallback((next: number) => {
+        setVolume(next);
+        if (next > 0) setMuted(false);
+      }, []);
+
+      const onTimeUpdate = useCallback(() => {
+        const v = videoRef.current;
+        if (!v || draggingRef.current) return;
+        setCurrentTime(v.currentTime);
+      }, []);
+
+      useEffect(() => {
+        const v = videoRef.current;
+        if (!v) return;
+        v.volume = volume;
+        v.muted = muted;
+      }, [volume, muted, playable]);
 
       const onVideoError = useCallback(() => {
         clearProbe();
@@ -329,10 +385,7 @@ export const createVideo = createReactBlockSpec(
           if (settled) return;
           settled = true;
           try {
-            // Read the proxy into a Blob to guarantee WebKit gets the right MIME type
-            const bytes = await readFile(proxyPath);
-            const blob = new Blob([bytes as any], { type: "video/webm" });
-            const url = URL.createObjectURL(blob);
+            const url = await invoke<string>("serve_video_url", { path: proxyPath });
             setPlayable(url);
             setUsingProxy(true);
             setPhase("ready");
@@ -430,17 +483,92 @@ export const createVideo = createReactBlockSpec(
       const showFooter = !isReadMode || !!caption;
 
       const videoElement = phase === "ready" && playable && (
-        <video
-          ref={videoRef}
-          key={playable}
-          src={playable}
-          controls
-          preload="metadata"
-          className="bg-black block w-full max-h-[520px]"
-          onLoadedMetadata={onVideoLoadedMetadata}
-          onError={onVideoError}
-          onDoubleClick={toggleFullscreen}
-        />
+        <div
+          ref={playerRef}
+          className={
+            isFullscreen
+              ? "bg-black w-full h-full flex flex-col"
+              : "bg-black"
+          }
+        >
+          <video
+            ref={videoRef}
+            key={playable}
+            src={playable}
+            preload={usingProxy ? "auto" : "metadata"}
+            className={
+              isFullscreen
+                ? "flex-1 min-h-0 w-full h-full object-contain cursor-pointer"
+                : "bg-black block w-full max-h-[520px] cursor-pointer"
+            }
+            onLoadedMetadata={onVideoLoadedMetadata}
+            onError={onVideoError}
+            onDoubleClick={toggleFullscreen}
+            onClick={togglePlay}
+            onTimeUpdate={onTimeUpdate}
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
+            onEnded={() => setIsPlaying(false)}
+          />
+          <div className="flex items-center gap-2 px-2.5 py-1.5 bg-[#121517] border-t border-[#2a3136]">
+            <button
+              type="button"
+              onClick={togglePlay}
+              className="flex items-center justify-center w-6 h-6 rounded text-gray-300 hover:text-white hover:bg-[#2a3136] transition-colors flex-shrink-0"
+              title={isPlaying ? "Pause" : "Play"}
+            >
+              {isPlaying ? "❚❚" : "▶"}
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={duration > 0 ? duration : 1}
+              step={0.05}
+              value={duration > 0 ? Math.min(currentTime, duration) : 0}
+              disabled={duration <= 0}
+              onPointerDown={() => { draggingRef.current = true; }}
+              onPointerUp={() => { draggingRef.current = false; }}
+              onPointerCancel={() => { draggingRef.current = false; }}
+              onChange={(e) => {
+                if (duration <= 0) return;
+                const t = Number(e.target.value);
+                setCurrentTime(t);
+                const v = videoRef.current;
+                if (v) v.currentTime = t;
+              }}
+              className="flex-1 accent-blue-500"
+            />
+            <span className="text-[10px] text-gray-400 tabular-nums w-20 text-right select-none flex-shrink-0">
+              {formatTime(currentTime)} / {formatTime(duration)}
+            </span>
+            <button
+              type="button"
+              onClick={toggleMute}
+              className="flex items-center justify-center w-6 h-6 rounded text-gray-300 hover:text-white hover:bg-[#2a3136] transition-colors flex-shrink-0"
+              title={muted ? "Unmute" : "Mute"}
+            >
+              {muted || volume === 0 ? <VolumeX size={13} /> : <Volume2 size={13} />}
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={muted ? 0 : volume}
+              onChange={(e) => changeVolume(Number(e.target.value))}
+              className="w-16 accent-blue-500 flex-shrink-0"
+              title={`Volume ${Math.round((muted ? 0 : volume) * 100)}%`}
+            />
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              className="flex items-center justify-center w-6 h-6 rounded text-gray-300 hover:text-white hover:bg-[#2a3136] transition-colors flex-shrink-0"
+              title="Fullscreen"
+            >
+              <Maximize2 size={13} />
+            </button>
+          </div>
+        </div>
       );
 
       return (
@@ -610,11 +738,27 @@ export const createVideo = createReactBlockSpec(
               )}
 
               {usingProxy && (
-                <span
-                  className="text-[9px] uppercase tracking-wider text-blue-400/70 flex-shrink-0"
-                  title="Playing a generated copy; original is untouched"
-                >
-                  proxy
+                <span className="flex items-center gap-1 flex-shrink-0">
+                  <span
+                    className="text-[9px] uppercase tracking-wider text-blue-400/70"
+                    title="Playing a generated copy; original is untouched"
+                  >
+                    proxy
+                  </span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try { await remove(proxyPath); } catch {}
+                      setPlayable("");
+                      setUsingProxy(false);
+                      setPhase("loading");
+                      setReloadTick((t) => t + 1);
+                    }}
+                    className="p-0.5 rounded text-gray-500 hover:text-red-400 hover:bg-[#2a3136] transition-colors"
+                    title="Delete the generated playback copy"
+                  >
+                    <X size={10} />
+                  </button>
                 </span>
               )}
 

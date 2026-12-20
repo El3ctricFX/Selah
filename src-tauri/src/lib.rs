@@ -5,6 +5,7 @@ use scraper::{Html, Selector};
 use base64::{Engine as _, engine::general_purpose::STANDARD as B64};
 use tauri::{AppHandle, Emitter};
 use tokio::io::AsyncBufReadExt;
+use std::io::{Read, Write};
 
 #[tauri::command]
 fn move_to_trash(path: String) -> Result<(), String> {
@@ -785,6 +786,11 @@ async fn convert_to_webm(
             "-q:a", "4",
             "-shortest",
             "-f", "webm",
+            // Write the WebM seek index (Cues) at the START of the file so
+            // browsers can seek instantly. ffmpeg's streaming default puts
+            // Cues at the end, which forces a linear scan from the top on
+            // every scrub — the seek bar "sticks" and snaps back.
+            "-cues_to_front", "1",
             "-y",
             &tmp_output,
         ])
@@ -842,9 +848,18 @@ async fn convert_to_webm(
 
         let Some(line) = line_opt else { break };
 
-        if let Some(v) = line.strip_prefix("out_time_ms=") {
-            if let Ok(ms) = v.trim().parse::<i64>() {
-                current_ms = ms;
+        // ffmpeg's `-progress` output has a long-standing naming quirk:
+        // `out_time_ms` (and `out_time_us`) both carry **microseconds**,
+        // despite the "ms" in the name. `total_ms` comes from
+        // `probe_duration_ms`, which is in real milliseconds, so we
+        // convert here before storing. Without this the ratio is 1000×
+        // too large from the first progress line and the bar sticks at
+        // the 99% clamp.
+        if let Some(v) = line.strip_prefix("out_time_us=")
+            .or_else(|| line.strip_prefix("out_time_ms="))
+        {
+            if let Ok(us) = v.trim().parse::<i64>() {
+                current_ms = us / 1000;
             }
         } else if let Some(v) = line.strip_prefix("speed=") {
             let s = v.trim().trim_end_matches('x');
@@ -935,6 +950,216 @@ async fn convert_to_webm(
     Ok(())
 }
 
+use std::net::{TcpListener, TcpStream};
+use std::thread;
+
+struct VideoServer {
+    port: u16,
+    token: String,
+}
+
+static VIDEO_SERVER: OnceLock<VideoServer> = OnceLock::new();
+
+fn percent_encode(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() * 3);
+    for b in s.bytes() {
+        let c = b as char;
+        if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '~') {
+            out.push(c);
+        } else {
+            out.push_str(&format!("%{:02X}", b));
+        }
+    }
+    out
+}
+
+fn percent_decode(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            let h = (bytes[i + 1] as char).to_digit(16);
+            let l = (bytes[i + 2] as char).to_digit(16);
+            if let (Some(h), Some(l)) = (h, l) {
+                out.push((h * 16 + l) as u8);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn guess_video_mime(path: &str) -> &'static str {
+    let lower = path.to_lowercase();
+    if lower.ends_with(".webm") { "video/webm" }
+    else if lower.ends_with(".mp4") { "video/mp4" }
+    else if lower.ends_with(".m4v") { "video/mp4" }
+    else if lower.ends_with(".mov") { "video/quicktime" }
+    else if lower.ends_with(".mkv") { "video/x-matroska" }
+    else if lower.ends_with(".ogv") { "video/ogg" }
+    else if lower.ends_with(".avi") { "video/x-msvideo" }
+    else { "application/octet-stream" }
+}
+
+fn handle_video_request(mut stream: TcpStream, expected_token: &str) {
+    use std::io::{Seek, SeekFrom};
+    let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(5)));
+    let mut buf = [0u8; 8192];
+    let mut req = Vec::new();
+    loop {
+        match stream.read(&mut buf) {
+            Ok(0) => return,
+            Ok(n) => {
+                req.extend_from_slice(&buf[..n]);
+                if req.windows(4).any(|w| w == b"\r\n\r\n") || req.len() > 16384 {
+                    break;
+                }
+            }
+            Err(_) => return,
+        }
+    }
+    let text = String::from_utf8_lossy(&req);
+    let mut lines = text.split("\r\n");
+    let request_line = match lines.next() { Some(l) => l, None => return };
+    let mut parts = request_line.split_whitespace();
+    let method = parts.next().unwrap_or("");
+    let target = parts.next().unwrap_or("");
+    if method != "GET" && method != "HEAD" {
+        let _ = write!(stream, "HTTP/1.1 405 Method Not Allowed\r\n\r\n");
+        return;
+    }
+
+    let mut range_header: Option<String> = None;
+    for line in lines {
+        if line.is_empty() { break; }
+        if let Some((k, v)) = line.split_once(':') {
+            if k.eq_ignore_ascii_case("range") {
+                range_header = Some(v.trim().to_string());
+            }
+        }
+    }
+
+    let (_, query) = match target.split_once('?') {
+        Some(x) => x,
+        None => { let _ = write!(stream, "HTTP/1.1 400 Bad Request\r\n\r\n"); return; }
+    };
+    let mut token: Option<String> = None;
+    let mut path: Option<String> = None;
+    for pair in query.split('&') {
+        if let Some((k, v)) = pair.split_once('=') {
+            if k == "token" { token = Some(percent_decode(v)); }
+            else if k == "path" { path = Some(percent_decode(v)); }
+        }
+    }
+    if token.as_deref() != Some(expected_token) {
+        let _ = write!(stream, "HTTP/1.1 403 Forbidden\r\n\r\n");
+        return;
+    }
+    let Some(path) = path else {
+        let _ = write!(stream, "HTTP/1.1 400 Bad Request\r\n\r\n");
+        return;
+    };
+    let Ok(mut file) = std::fs::File::open(&path) else {
+        let _ = write!(stream, "HTTP/1.1 404 Not Found\r\n\r\n");
+        return;
+    };
+    let Ok(meta) = file.metadata() else {
+        let _ = write!(stream, "HTTP/1.1 500 Internal Server Error\r\n\r\n");
+        return;
+    };
+    let total = meta.len();
+    let mime = guess_video_mime(&path);
+
+    let (status_line, start, end) = if let Some(rh) = range_header {
+        let spec = rh.trim().strip_prefix("bytes=").unwrap_or("");
+        let (s, e) = spec.split_once('-').unwrap_or(("", ""));
+        let start: u64 = s.trim().parse().unwrap_or(0);
+        let end: u64 = if e.trim().is_empty() {
+            total.saturating_sub(1)
+        } else {
+            e.trim().parse::<u64>().unwrap_or(total.saturating_sub(1)).min(total.saturating_sub(1))
+        };
+        if start > end || start >= total {
+            let _ = write!(stream, "HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */{}\r\n\r\n", total);
+            return;
+        }
+        ("HTTP/1.1 206 Partial Content", start, end)
+    } else {
+        ("HTTP/1.1 200 OK", 0, total.saturating_sub(1))
+    };
+
+    let len = end - start + 1;
+    let mut headers = format!(
+        "{}\r\nContent-Type: {}\r\nAccept-Ranges: bytes\r\nContent-Length: {}\r\nConnection: close\r\n",
+        status_line, mime, len
+    );
+    if status_line.contains("206") {
+        headers.push_str(&format!("Content-Range: bytes {}-{}/{}\r\n", start, end, total));
+    }
+    headers.push_str("\r\n");
+    if write!(stream, "{}", headers).is_err() { return; }
+    if method == "HEAD" { return; }
+
+    if file.seek(SeekFrom::Start(start)).is_err() { return; }
+    let mut remaining = len;
+    let mut chunk = vec![0u8; 64 * 1024];
+    while remaining > 0 {
+        let to_read = remaining.min(chunk.len() as u64) as usize;
+        match file.read(&mut chunk[..to_read]) {
+            Ok(0) => break,
+            Ok(n) => {
+                if stream.write_all(&chunk[..n]).is_err() { break; }
+                remaining -= n as u64;
+            }
+            Err(_) => break,
+        }
+    }
+}
+
+fn ensure_video_server() -> &'static VideoServer {
+    VIDEO_SERVER.get_or_init(|| {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("failed to bind video server");
+        let port = listener.local_addr().unwrap().port();
+        let token = format!(
+            "{:x}{:x}",
+            std::process::id(),
+                            std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .unwrap()
+                            .as_nanos()
+        );
+        let thread_token = token.clone();
+        thread::spawn(move || {
+            for stream in listener.incoming() {
+                if let Ok(s) = stream {
+                    let tok = thread_token.clone();
+                    thread::spawn(move || handle_video_request(s, &tok));
+                }
+            }
+        });
+        VideoServer { port, token }
+    })
+}
+
+#[tauri::command]
+fn serve_video_url(path: String) -> Result<String, String> {
+    let p = PathBuf::from(&path);
+    if !p.is_file() {
+        return Err(format!("Not a file: {}", path));
+    }
+    let srv = ensure_video_server();
+    Ok(format!(
+        "http://127.0.0.1:{}/video?token={}&path={}",
+        srv.port,
+        srv.token,
+        percent_encode(&path)
+    ))
+}
+
 #[cfg(target_os = "linux")]
 fn setup_linux_webkit_env() {
     std::env::set_var("WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS", "1");
@@ -979,7 +1204,8 @@ pub fn run() {
         read_clipboard_image_png,
         read_clipboard_uri_list,
         open_new_window,
-        fetch_bible_verse
+        fetch_bible_verse,
+        serve_video_url
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");
