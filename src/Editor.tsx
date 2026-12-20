@@ -183,6 +183,11 @@ export default function Editor({
   const [coverFeather, setCoverFeather] = useState(0);
   const [coverTextShadow, setCoverTextShadow] = useState(true);
   const [coverReady, setCoverReady] = useState(false);
+const [coverNat, setCoverNat] = useState<{ w: number; h: number } | null>(null);
+const [coverHeight, setCoverHeight] = useState(224);
+const [coverWidth, setCoverWidth] = useState(100);
+const [coverFeatherMode, setCoverFeatherMode] = useState("all");
+const coverSideInset = `${(100 - coverWidth) / 2}%`;
   const [iconAnchor, setIconAnchor] = useState<Anchor>("in");
   const [iconPreset, setIconPreset] = useState<"left" | "right" | "custom">("custom");
   const [iconX, setIconX] = useState(8);
@@ -302,7 +307,13 @@ export default function Editor({
     setCoverReady(false);
     const img = new Image();
     img.src = resolvedCoverUrl;
-    const done = () => { if (!cancelled) setCoverReady(true); };
+    const done = () => {
+  if (cancelled) return;
+  if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+    setCoverNat({ w: img.naturalWidth, h: img.naturalHeight });
+  }
+  setCoverReady(true);
+};
     if (typeof img.decode === "function") {
       img.decode().then(done).catch(done);
     } else if (img.complete) {
@@ -379,6 +390,9 @@ export default function Editor({
         setCoverBlur(typeof frontmatter.coverBlur === "number" ? frontmatter.coverBlur : 0);
         setCoverRadius(typeof frontmatter.coverRadius === "number" ? frontmatter.coverRadius : 0);
         setCoverFeather(typeof frontmatter.coverFeather === "number" ? frontmatter.coverFeather : 0);
+setCoverHeight(typeof frontmatter.coverHeight === "number" ? frontmatter.coverHeight : 224);
+setCoverWidth(typeof frontmatter.coverWidth === "number" ? frontmatter.coverWidth : 100);
+setCoverFeatherMode((frontmatter.coverFeatherMode as string) || "all");
         setCoverTextShadow(frontmatter.coverTextShadow !== false);
         setIconAnchor((frontmatter.iconAnchor as Anchor) || "in");
         setIconPreset((frontmatter.iconPreset as any) || "custom");
@@ -744,13 +758,16 @@ export default function Editor({
     } catch (e) { console.error("[editor] upload cover failed:", e); }
   };
 
-  const updateCoverStyle = (patch: { opacity?: number; blur?: number; radius?: number; feather?: number; posX?: number; posY?: number }) => {
+  const updateCoverStyle = (patch: { opacity?: number; blur?: number; radius?: number; feather?: number; posX?: number; posY?: number; height?: number; width?: number; featherMode?: string }) => {
     if (patch.opacity !== undefined) setCoverOpacity(patch.opacity);
     if (patch.blur !== undefined) setCoverBlur(patch.blur);
     if (patch.radius !== undefined) setCoverRadius(patch.radius);
     if (patch.feather !== undefined) setCoverFeather(patch.feather);
     if (patch.posX !== undefined) setCoverPosX(patch.posX);
     if (patch.posY !== undefined) setCoverPosY(patch.posY);
+if (patch.height !== undefined) setCoverHeight(patch.height);
+if (patch.width !== undefined) setCoverWidth(patch.width);
+if (patch.featherMode !== undefined) setCoverFeatherMode(patch.featherMode);
     const fm: Record<string, any> = {};
     if (patch.opacity !== undefined) fm.coverOpacity = patch.opacity;
     if (patch.blur !== undefined) fm.coverBlur = patch.blur;
@@ -758,6 +775,9 @@ export default function Editor({
     if (patch.feather !== undefined) fm.coverFeather = patch.feather;
     if (patch.posX !== undefined) fm.coverPosX = patch.posX;
     if (patch.posY !== undefined) fm.coverPosY = patch.posY;
+if (patch.height !== undefined) fm.coverHeight = patch.height;
+if (patch.width !== undefined) fm.coverWidth = patch.width;
+if (patch.featherMode !== undefined) fm.coverFeatherMode = patch.featherMode;
     noteBodyRef.current?.updateFrontmatter(fm);
   };
 
@@ -1011,14 +1031,40 @@ export default function Editor({
     return {};
   }, [coverType, coverValue, resolvedCoverUrl, coverPosX, coverPosY]);
 
-  const featherMask = coverFeather > 0 ? {
+  const featherMask = coverFeather > 0 && coverFeatherMode === "all" ? {
     WebkitMaskImage: `linear-gradient(to right, transparent 0%, black ${coverFeather}%, black ${100 - coverFeather}%, transparent 100%), linear-gradient(to bottom, transparent 0%, black ${coverFeather}%, black ${100 - coverFeather}%, transparent 100%)`,
     maskImage: `linear-gradient(to right, transparent 0%, black ${coverFeather}%, black ${100 - coverFeather}%, transparent 100%), linear-gradient(to bottom, transparent 0%, black ${coverFeather}%, black ${100 - coverFeather}%, transparent 100%)`,
     WebkitMaskComposite: "source-in",
     maskComposite: "intersect",
   } : {};
 
-  const iconPickerPopup = iconPickerOpen ? (() => {
+  const modeMask: React.CSSProperties = (() => {
+  if (coverFeather <= 0 || coverFeatherMode === "all") return {};
+  const f = coverFeather;
+  const grad =
+    coverFeatherMode === "sides"
+      ? `linear-gradient(to right, transparent 0%, black ${f}%, black ${100 - f}%, transparent 100%)`
+      : coverFeatherMode === "top"
+      ? `linear-gradient(to bottom, transparent 0%, black ${f}%, black 100%)`
+      : coverFeatherMode === "bottom"
+      ? `linear-gradient(to bottom, black 0%, black ${100 - f}%, transparent 100%)`
+      : `linear-gradient(to bottom, transparent 0%, black ${f}%, black ${100 - f}%, transparent 100%)`;
+  return { WebkitMaskImage: grad, maskImage: grad };
+})();
+
+const blurOver = coverBlur > 0 ? Math.max(16, coverBlur * 2) : 0;
+const exactCoverStyle: React.CSSProperties =
+  coverType === "image" && blurOver > 0 && coverNat
+    ? (() => {
+        const r = coverNat.w / coverNat.h;
+        return {
+          backgroundSize: `max(100cqw, 100cqh * ${r}) auto`,
+          backgroundPosition: `calc((100cqw - max(100cqw, 100cqh * ${r})) * ${coverPosX / 100} + ${blurOver}px) calc((100cqh - max(100cqw / ${r}, 100cqh)) * ${coverPosY / 100} + ${blurOver}px)`,
+        };
+      })()
+    : {};
+
+const iconPickerPopup = iconPickerOpen ? (() => {
     const W = 320;
     const H = 420;
     let top = 100;
@@ -1367,10 +1413,10 @@ export default function Editor({
       )}
 
       <div className="flex-1">
-        <div className={`relative w-full ${hasCover ? "h-56" : "h-28"} mb-2`}>
+        <div className={`relative w-full ${hasCover ? "" : "h-28"} mb-2`} style={hasCover ? { height: coverHeight } : undefined}>
           {hasCover && (
             <>
-              <div className="absolute inset-0 overflow-hidden" style={{ borderRadius: coverRadius > 0 ? `${coverRadius}px` : undefined, ...featherMask }}>
+              <div className="absolute inset-0 overflow-hidden" style={{ left: coverSideInset, right: coverSideInset, containerType: "size", borderRadius: coverRadius > 0 ? `${coverRadius}px` : undefined, ...featherMask, ...modeMask }}>
                 <div
                   data-cover-layer
                   key={`${resolvedCoverUrl}-${coverReady}`}
@@ -1378,6 +1424,7 @@ export default function Editor({
                   style={{
                     inset: coverBlur > 0 ? `-${Math.max(16, coverBlur * 2)}px` : 0,
                     ...coverBackground,
+                    ...exactCoverStyle,
                     opacity: coverType === "image"
                       ? (coverReady ? coverOpacity / 100 : 0)
                       : coverOpacity / 100,
@@ -1393,11 +1440,13 @@ export default function Editor({
                 style={{
                   backgroundColor: coverOverlayColor,
                   opacity: coverOverlayOpacity / 100,
+                  left: coverSideInset,
+                  right: coverSideInset,
                   borderRadius: coverRadius > 0 ? `${coverRadius}px` : undefined,
                 }}
                 />
               )}
-              {coverTextShadow && <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent pointer-events-none" style={{ borderRadius: coverRadius > 0 ? `${coverRadius}px` : undefined }} />}
+              {coverTextShadow && <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent pointer-events-none" style={{ left: coverSideInset, right: coverSideInset, borderRadius: coverRadius > 0 ? `${coverRadius}px` : undefined }} />}
             </>
           )}
 
@@ -1488,6 +1537,9 @@ export default function Editor({
               setCoverBlur(typeof fm.coverBlur === "number" ? fm.coverBlur : 0);
               setCoverRadius(typeof fm.coverRadius === "number" ? fm.coverRadius : 0);
               setCoverFeather(typeof fm.coverFeather === "number" ? fm.coverFeather : 0);
+setCoverHeight(typeof fm.coverHeight === "number" ? fm.coverHeight : 224);
+setCoverWidth(typeof fm.coverWidth === "number" ? fm.coverWidth : 100);
+setCoverFeatherMode((fm.coverFeatherMode as string) || "all");
               setCoverTextShadow(fm.coverTextShadow !== false);
               setIconAnchor((fm.iconAnchor as Anchor) || "in");
               setIconX(typeof fm.iconX === "number" ? fm.iconX : 8);
@@ -1604,15 +1656,15 @@ export default function Editor({
                   </div>
                   {iconPreset === "custom" && (
                     <div className="space-y-2">
-                      <SliderRow label="Horizontal" value={iconX} min={0} max={100} unit="%" onChange={(v) => updateIconPos({ iconX: v, iconPreset: "custom" })} />
-                      <SliderRow label="Vertical" value={iconY} min={0} max={100} unit="%" onChange={(v) => updateIconPos({ iconY: v, iconPreset: "custom" })} />
+                      <SliderRow label="Horizontal" value={iconX} min={0} max={100} unit="%" defaultValue={8} onChange={(v) => updateIconPos({ iconX: v, iconPreset: "custom" })} />
+                      <SliderRow label="Vertical" value={iconY} min={0} max={100} unit="%" defaultValue={50} onChange={(v) => updateIconPos({ iconY: v, iconPreset: "custom" })} />
                     </div>
                   )}
                 </div>
               ) : (
                 <div className="mt-3 space-y-2">
-                  <SliderRow label="Horizontal" value={iconX} min={0} max={100} unit="%" onChange={(v) => updateIconPos({ iconX: v })} />
-                  <SliderRow label="Vertical" value={iconY} min={0} max={100} unit="%" onChange={(v) => updateIconPos({ iconY: v })} />
+                  <SliderRow label="Horizontal" value={iconX} min={0} max={100} unit="%" defaultValue={8} onChange={(v) => updateIconPos({ iconX: v })} />
+                  <SliderRow label="Vertical" value={iconY} min={0} max={100} unit="%" defaultValue={50} onChange={(v) => updateIconPos({ iconY: v })} />
                 </div>
               )}
             </div>
@@ -1620,8 +1672,8 @@ export default function Editor({
               <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-2 flex items-center gap-1.5"><TypeIcon size={10} /> Title</div>
               <AnchorPicker value={titleAnchor} onChange={(a) => updateTitlePos({ titleAnchor: a })} />
               <div className="mt-3 space-y-2">
-                <SliderRow label="Horizontal" value={titleX} min={0} max={100} unit="%" onChange={(v) => updateTitlePos({ titleX: v })} />
-                <SliderRow label="Vertical" value={titleY} min={0} max={100} unit="%" onChange={(v) => updateTitlePos({ titleY: v })} />
+                <SliderRow label="Horizontal" value={titleX} min={0} max={100} unit="%" defaultValue={50} onChange={(v) => updateTitlePos({ titleX: v })} />
+                <SliderRow label="Vertical" value={titleY} min={0} max={100} unit="%" defaultValue={50} onChange={(v) => updateTitlePos({ titleY: v })} />
                 <div className="mt-3">
                 <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-1.5">
                 Title color
@@ -1689,15 +1741,33 @@ export default function Editor({
                   {coverType === "image" && (
                     <div className="space-y-3 pb-1">
                       <div className="text-[10px] uppercase tracking-wider text-gray-500">Image position</div>
-                      <SliderRow label="Horizontal" value={coverPosX} min={0} max={100} unit="%" onChange={(v) => updateCoverStyle({ posX: v })} />
-                      <SliderRow label="Vertical" value={coverPosY} min={0} max={100} unit="%" onChange={(v) => updateCoverStyle({ posY: v })} />
+                      <SliderRow label="Horizontal" value={coverPosX} min={0} max={100} unit="%" defaultValue={50} onChange={(v) => updateCoverStyle({ posX: v })} />
+                      <SliderRow label="Vertical" value={coverPosY} min={0} max={100} unit="%" defaultValue={50} onChange={(v) => updateCoverStyle({ posY: v })} />
                     </div>
                   )}
                   <div className="text-[10px] uppercase tracking-wider text-gray-500 pt-1">Style</div>
-                  <SliderRow label="Opacity" value={coverOpacity} min={0} max={100} unit="%" onChange={(v) => updateCoverStyle({ opacity: v })} />
-                  <SliderRow label="Blur" value={coverBlur} min={0} max={20} unit="px" onChange={(v) => updateCoverStyle({ blur: v })} />
-                  <SliderRow label="Corner radius" value={coverRadius} min={0} max={60} unit="px" onChange={(v) => updateCoverStyle({ radius: v })} />
-                  <SliderRow label="Edge feather" value={coverFeather} min={0} max={40} unit="%" onChange={(v) => updateCoverStyle({ feather: v })} />
+                  <SliderRow label="Opacity" value={coverOpacity} min={0} max={100} unit="%" defaultValue={100} onChange={(v) => updateCoverStyle({ opacity: v })} />
+                  <SliderRow label="Blur" value={coverBlur} min={0} max={20} unit="px" defaultValue={0} onChange={(v) => updateCoverStyle({ blur: v })} />
+                  <SliderRow label="Corner radius" value={coverRadius} min={0} max={60} unit="px" defaultValue={0} onChange={(v) => updateCoverStyle({ radius: v })} />
+                  <SliderRow label="Edge feather" value={coverFeather} min={0} max={40} unit="%" defaultValue={0} onChange={(v) => updateCoverStyle({ feather: v })} />
+<div>
+  <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-1.5">Feather where</div>
+  <div className="grid grid-cols-5 gap-1 bg-[#0f1315] border border-[#30363d] rounded p-0.5">
+    {([["all", "All"], ["sides", "Sides"], ["vertical", "Top+Bot"], ["top", "Top"], ["bottom", "Bottom"]] as const).map(([id, label]) => (
+      <button
+        key={id}
+        type="button"
+        onClick={() => updateCoverStyle({ featherMode: id })}
+        className={`py-1 text-[11px] rounded transition-colors ${coverFeatherMode === id ? "bg-[#2a3136] text-gray-100" : "text-gray-400 hover:text-gray-200"}`}
+      >
+        {label}
+      </button>
+    ))}
+  </div>
+</div>
+<div className="text-[10px] uppercase tracking-wider text-gray-500 pt-1">Size</div>
+<SliderRow label="Banner height" value={coverHeight} min={80} max={600} unit="px" defaultValue={224} onChange={(v) => updateCoverStyle({ height: v })} />
+<SliderRow label="Banner width" value={coverWidth} min={20} max={100} unit="%" defaultValue={100} onChange={(v) => updateCoverStyle({ width: v })} />
                 </div>
               )}
             </div>
@@ -1738,7 +1808,7 @@ export default function Editor({
             />
             </div>
             <SliderRow
-            label="Tint intensity"
+            label="Tint intensity" defaultValue={0}
             value={coverOverlayOpacity}
             min={0}
             max={100}
@@ -1957,10 +2027,15 @@ function AnchorPicker({ value, onChange }: { value: Anchor; onChange: (a: Anchor
   );
 }
 
-function SliderRow({ label, value, min, max, unit, onChange }: { label: string; value: number; min: number; max: number; unit: string; onChange: (v: number) => void }) {
+function SliderRow({ label, value, min, max, unit, defaultValue, onChange }: { label: string; value: number; min: number; max: number; unit: string; defaultValue?: number; onChange: (v: number) => void }) {
   return (
-    <div>
-      <label className="flex justify-between text-[10px] uppercase tracking-wider text-gray-500 mb-1">
+    <div
+      onDoubleClick={(e) => { e.preventDefault(); if (defaultValue !== undefined) onChange(defaultValue); }}
+    >
+      <label
+  className="flex justify-between text-[10px] uppercase tracking-wider text-gray-500 mb-1 cursor-pointer select-none"
+  title={defaultValue !== undefined && value !== defaultValue ? `Double-click to reset to ${defaultValue}${unit}` : undefined}
+>
         <span>{label}</span>
         <span className="text-gray-400 normal-case">{value}{unit}</span>
       </label>
