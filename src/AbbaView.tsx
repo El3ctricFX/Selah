@@ -35,6 +35,7 @@ import { getDefaultTemplateBody } from "./templates";
 import { Lock, Unlock } from "lucide-react";
 import { useEncryptionFeature, encryptNoteFile, decryptNoteFile } from "./noteCrypto";
 import PasswordModal from "./PasswordModal";
+import { useCleanupFeature } from "./cleanupFeature";
 
 // ─── URL normalization ──────────────────────────────────────────────────────
 function normalizeUrl(raw: string): string {
@@ -812,6 +813,7 @@ export default function AbbaView({
   const { modal, confirmAsync } = useModal();
   const { mode } = useNoteMode();
   const isEdit = mode === "edit";
+  const cleanupOn = useCleanupFeature();
 
   const [sermons, setSermons] = useState<Sermon[]>([]);
   const [prayers, setPrayers] = useState<Prayer[]>([]);
@@ -1530,7 +1532,7 @@ export default function AbbaView({
           <div className="flex items-center gap-2">
             <button type="button" onClick={openOptimizer}
               className="flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#2a3136] text-gray-400 hover:text-gray-100 hover:bg-[#1e2327] transition-colors text-xs font-medium"
-              title="Find and delete leftover files in assets/">
+              title="Find and delete leftover files in assets/" style={cleanupOn ? undefined : { display: "none" }}>
               <Sparkles size={12} /><span>Clean up</span>
             </button>
           </div>
