@@ -1005,41 +1005,43 @@ if (patch.featherMode !== undefined) fm.coverFeatherMode = patch.featherMode;
     return {};
   }, [coverType, coverValue, resolvedCoverUrl, coverPosX, coverPosY]);
 
-  const featherMask =
-    coverFeather > 0 && coverFeatherMode === "all"
+  const blurFilterId = useMemo(() => `cover-blur-${Math.random().toString(36).slice(2, 10)}`, []);
+
+  const featherF = coverFeather;
+  const hMask: React.CSSProperties =
+    coverFeather > 0 && (coverFeatherMode === "all" || coverFeatherMode === "sides")
       ? {
-          WebkitMaskImage: `linear-gradient(to right, transparent 0%, black ${coverFeather}%, black ${100 - coverFeather}%, transparent 100%), linear-gradient(to bottom, transparent 0%, black ${coverFeather}%, black ${100 - coverFeather}%, transparent 100%)`,
-          maskImage: `linear-gradient(to right, transparent 0%, black ${coverFeather}%, black ${100 - coverFeather}%, transparent 100%), linear-gradient(to bottom, transparent 0%, black ${coverFeather}%, black ${100 - coverFeather}%, transparent 100%)`,
-          WebkitMaskComposite: "source-in",
-          maskComposite: "intersect",
+          WebkitMaskImage: `linear-gradient(to right, transparent 0%, black ${featherF}%, black ${100 - featherF}%, transparent 100%)`,
+          maskImage: `linear-gradient(to right, transparent 0%, black ${featherF}%, black ${100 - featherF}%, transparent 100%)`,
         }
       : {};
+  const vMask: React.CSSProperties = (() => {
+    if (coverFeather <= 0) return {};
+    if (coverFeatherMode === "all" || coverFeatherMode === "vertical") {
+      const grad = `linear-gradient(to bottom, transparent 0%, black ${featherF}%, black ${100 - featherF}%, transparent 100%)`;
+      return { WebkitMaskImage: grad, maskImage: grad };
+    }
+    if (coverFeatherMode === "top") {
+      const grad = `linear-gradient(to bottom, transparent 0%, black ${featherF}%, black 100%)`;
+      return { WebkitMaskImage: grad, maskImage: grad };
+    }
+    if (coverFeatherMode === "bottom") {
+      const grad = `linear-gradient(to bottom, black 0%, black ${100 - featherF}%, transparent 100%)`;
+      return { WebkitMaskImage: grad, maskImage: grad };
+    }
+    return {};
+  })();
 
-  const modeMask: React.CSSProperties = (() => {
-  if (coverFeather <= 0 || coverFeatherMode === "all") return {};
-  const f = coverFeather;
-  const grad =
-    coverFeatherMode === "sides"
-      ? `linear-gradient(to right, transparent 0%, black ${f}%, black ${100 - f}%, transparent 100%)`
-      : coverFeatherMode === "top"
-      ? `linear-gradient(to bottom, transparent 0%, black ${f}%, black 100%)`
-      : coverFeatherMode === "bottom"
-      ? `linear-gradient(to bottom, black 0%, black ${100 - f}%, transparent 100%)`
-      : `linear-gradient(to bottom, transparent 0%, black ${f}%, black ${100 - f}%, transparent 100%)`;
-  return { WebkitMaskImage: grad, maskImage: grad };
-})();
-
-const blurOver = coverBlur > 0 ? Math.max(16, coverBlur * 2) : 0;
-const exactCoverStyle: React.CSSProperties =
-  coverType === "image" && blurOver > 0 && coverNat
-    ? (() => {
-        const r = coverNat.w / coverNat.h;
-        return {
-          backgroundSize: `max(100cqw, 100cqh * ${r}) auto`,
-          backgroundPosition: `calc((100cqw - max(100cqw, 100cqh * ${r})) * ${coverPosX / 100} + ${blurOver}px) calc((100cqh - max(100cqw / ${r}, 100cqh)) * ${coverPosY / 100} + ${blurOver}px)`,
-        };
-      })()
-    : {};
+  const exactCoverStyle: React.CSSProperties =
+    coverType === "image" && coverBlur > 0 && coverNat
+      ? (() => {
+          const r = coverNat.w / coverNat.h;
+          return {
+            backgroundSize: `max(100cqw, 100cqh * ${r}) auto`,
+            backgroundPosition: `calc((100cqw - max(100cqw, 100cqh * ${r})) * ${coverPosX / 100}) calc((100cqh - max(100cqw / ${r}, 100cqh)) * ${coverPosY / 100})`,
+          };
+        })()
+      : {};
 
 const iconPickerPopup = iconPickerOpen ? (() => {
     const W = 320;
@@ -1253,6 +1255,15 @@ const iconPickerPopup = iconPickerOpen ? (() => {
 
   return (
     <div className="w-full h-full flex flex-col overflow-hidden bg-[#0f1315]">
+      {coverBlur > 0 && (
+        <svg width="0" height="0" style={{ position: "absolute", pointerEvents: "none" }} aria-hidden="true">
+          <defs>
+            <filter id={blurFilterId} x="-50%" y="-50%" width="200%" height="200%" colorInterpolationFilters="sRGB">
+              <feGaussianBlur stdDeviation={coverBlur} edgeMode="duplicate" />
+            </filter>
+          </defs>
+        </svg>
+      )}
       {modal}
       {encModal && (
         <PasswordModal
@@ -1570,44 +1581,38 @@ const iconPickerPopup = iconPickerOpen ? (() => {
                       <div className="absolute inset-0 overflow-hidden" style={{
                         left: coverSideInset, right: coverSideInset, containerType: "size",
                         borderRadius: coverRadius > 0 ? `${coverRadius}px` : undefined,
-                        ...featherMask,
-                        ...modeMask,
+                        ...hMask,
                       }}>
-                        <div
-                          data-cover-layer
-                          key={`${resolvedCoverUrl}-${coverReady}`}
-                          className="absolute"
-                          style={{
-                            top: coverBlur > 0 ? -Math.max(16, coverBlur * 2) : 0,
-                            left: coverBlur > 0 ? -Math.max(16, coverBlur * 2) : 0,
-                            right: coverBlur > 0 ? -Math.max(16, coverBlur * 2) : 0,
-                            bottom: coverBlur > 0 ? -Math.max(16, coverBlur * 2) : 0,
-                            ...coverBackground,
-                    ...exactCoverStyle,
-                            opacity: coverType === "image"
-                              ? (coverReady ? coverOpacity / 100 : 0)
-                              : coverOpacity / 100,
-                            transition: coverType === "image" ? "opacity 180ms ease-out" : undefined,
-                            filter: coverBlur > 0 ? `blur(${coverBlur}px)` : undefined,
-                          }}
-                        />
+                        <div className="absolute inset-0" style={{ ...vMask }}>
+                          <div
+                            data-cover-layer
+                            key={`${resolvedCoverUrl}-${coverReady}`}
+                            className="absolute"
+                            style={{
+                              inset: 0,
+                              ...coverBackground,
+                              ...exactCoverStyle,
+                              opacity: coverType === "image"
+                                ? (coverReady ? coverOpacity / 100 : 0)
+                                : coverOpacity / 100,
+                              transition: coverType === "image" ? "opacity 180ms ease-out" : undefined,
+                              filter: coverBlur > 0 ? `url(#${blurFilterId})` : undefined,
+                            }}
+                          />
+                          {coverOverlayOpacity > 0 && (
+                            <div
+                              className="absolute inset-0 pointer-events-none"
+                              style={{
+                                backgroundColor: coverOverlayColor,
+                                opacity: coverOverlayOpacity / 100,
+                              }}
+                            />
+                          )}
+                          {coverTextShadow && titleAnchor === "in" && (
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent pointer-events-none" />
+                          )}
+                        </div>
                       </div>
-                      {coverOverlayOpacity > 0 && (
-                        <div
-                        className="absolute inset-0 pointer-events-none"
-                        style={{
-                          backgroundColor: coverOverlayColor,
-                          opacity: coverOverlayOpacity / 100,
-                          left: coverSideInset,
-                          right: coverSideInset,
-                          borderRadius: coverRadius > 0 ? `${coverRadius}px` : undefined,
-                        }}
-                        />
-                      )}
-                      {coverTextShadow && (
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent pointer-events-none"
-                          style={{ left: coverSideInset, right: coverSideInset, borderRadius: coverRadius > 0 ? `${coverRadius}px` : undefined }} />
-                      )}
                     </>
                   )}
 
