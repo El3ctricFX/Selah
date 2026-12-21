@@ -1575,7 +1575,12 @@ export default function AbbaView({
                 onUpdate={(patch) => updateSermon(openSermon.id, patch)}
                 onDelete={() => deleteSermon(openSermon)}
                 pickAudio={pickAudio}
-                fetchLinkMeta={fetchLinkMeta} />
+                fetchLinkMeta={fetchLinkMeta}
+                onOpenImage={(index) => setLightbox({
+                  scope: { abbaDir, section: "sermons", noteId: openSermon.id },
+                  images: openSermon.images,
+                  index,
+                })} />
             ) : (
               <SermonsList sermons={sermons} viewMode={viewMode} abbaDir={abbaDir}
                 onOpen={(id) => setOpenSermonId(id)} onCreate={promptNewSermon}
@@ -2932,12 +2937,13 @@ function StudiesList({ studies, viewMode, onOpen, onCreate, onContextMenu }: {
 // ═══════════════════════════════════════════════════════════════════════════
 function SermonDetail({
   sermon, abbaDir, isEdit, onBack, onUpdate, onDelete,
-  pickAudio, fetchLinkMeta,
+  pickAudio, fetchLinkMeta, onOpenImage,
 }: {
   sermon: Sermon; abbaDir: string; isEdit: boolean;
   onBack: () => void; onUpdate: (patch: Partial<Sermon>) => void; onDelete: () => void;
   pickAudio: () => Promise<{ sourcePath: string; name: string } | null>;
   fetchLinkMeta: (url: string) => Promise<Partial<AbbaLink>>;
+  onOpenImage: (index: number) => void;
 }) {
   const { mode, toggle, setMode } = useNoteMode();
   const [linkDraft, setLinkDraft] = useState("");
@@ -2964,6 +2970,26 @@ function SermonDetail({
   const removeAudio = async () => {
     if (sermon.audioFile) await deleteAbbaNoteAsset(abbaDir, "sermons", sermon.id, sermon.audioFile);
     onUpdate({ audioFile: null, audioName: null });
+  };
+  const addPhotos = async () => {
+    const picked = await open({
+      multiple: true,
+      filters: [{ name: "Image", extensions: ["png", "jpg", "jpeg", "webp", "gif", "avif", "bmp"] }],
+    });
+    if (!picked) return;
+    const paths = Array.isArray(picked) ? picked : [picked];
+    const added: string[] = [];
+    for (const p of paths) {
+      try {
+        const { fileName } = await saveFileToAbbaNote(abbaDir, "sermons", sermon.id, p);
+        added.push(fileName);
+      } catch (e) { console.error("[abba] photo upload failed:", e); }
+    }
+    if (added.length) onUpdate({ images: [...sermon.images, ...added] });
+  };
+  const removePhoto = async (fileName: string) => {
+    await deleteAbbaNoteAsset(abbaDir, "sermons", sermon.id, fileName);
+    onUpdate({ images: sermon.images.filter((f) => f !== fileName) });
   };
   const addSong = () => {
     const trimmed = songDraft.trim(); if (!trimmed) return;
@@ -3045,6 +3071,48 @@ function SermonDetail({
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
+          {(sermon.images.length > 0 || isEdit) && (
+            <section className="rounded-lg border border-[#2a3136] bg-[#161a1d] p-4">
+              <SectionLabel icon={ImageIcon} label="Photos" />
+              {sermon.images.length === 1 && (
+                <div key={sermon.images[0]} onClick={() => onOpenImage(0)}
+                  className="relative group w-fit max-w-full mx-auto rounded-md overflow-hidden border border-[#2a3136] cursor-zoom-in mb-2">
+                  <AbImage scope={{ abbaDir, section: "sermons", noteId: sermon.id }}
+                    fileName={sermon.images[0]}
+                    className="block max-w-full max-h-[80vh] w-auto h-auto" />
+                  {isEdit && (
+                    <button type="button"
+                      onClick={(e) => { e.stopPropagation(); removePhoto(sermon.images[0]); }}
+                      className="absolute top-1 right-1 p-1 rounded bg-black/70 text-white opacity-0 group-hover:opacity-100 hover:bg-red-600"
+                      title="Remove photo"><X size={11} /></button>
+                  )}
+                </div>
+              )}
+              {sermon.images.length > 1 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-2">
+                  {sermon.images.map((img, idx) => (
+                    <div key={img} onClick={() => onOpenImage(idx)}
+                      className="relative group w-full rounded-md overflow-hidden border border-[#2a3136] cursor-zoom-in">
+                      <AbImage scope={{ abbaDir, section: "sermons", noteId: sermon.id }}
+                        fileName={img} className="block w-full h-auto max-h-[60vh]" />
+                      {isEdit && (
+                        <button type="button"
+                          onClick={(e) => { e.stopPropagation(); removePhoto(img); }}
+                          className="absolute top-1 right-1 p-1 rounded bg-black/70 text-white opacity-0 group-hover:opacity-100 hover:bg-red-600"
+                          title="Remove photo"><X size={11} /></button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {isEdit && (
+                <button type="button" onClick={addPhotos}
+                  className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-[#2a3136] hover:bg-[#30363d] border border-[#30363d] rounded text-gray-200">
+                  <Upload size={12} /> Add photos
+                </button>
+              )}
+            </section>
+          )}
           {(sermon.notes.trim() || isEdit) && (
             <section className="rounded-lg border border-[#2a3136] bg-[#161a1d] p-4">
               <SectionLabel icon={BookMarked} label="Notes" />
