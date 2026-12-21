@@ -180,6 +180,20 @@ export async function loadAbbaNoteAssetBlob(
   return p;
 }
 
+export function forgetAbbaNoteAssetBlob(
+  abbaDir: string,
+  section: string,
+  noteId: string,
+  fileName: string
+): void {
+  const key = `${abbaDir}::${section}::${noteId}::${fileName}`;
+  const cached = blobCache.get(key);
+  if (cached) {
+    URL.revokeObjectURL(cached);
+    blobCache.delete(key);
+  }
+}
+
 export function clearAbbaBlobCache(): void {
   for (const url of blobCache.values()) {
     try {

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, ExternalLink, Volume2, VolumeX } from "lucide-react";
 import { openPath } from "@tauri-apps/plugin-opener";
-import { loadAbbaNoteAssetBlob, abbaNoteAssetPath } from "./abbaAssets";
+import { loadAbbaNoteAssetBlob, abbaNoteAssetPath, forgetAbbaNoteAssetBlob } from "./abbaAssets";
 
 export default function AudioPlayer({
   abbaDir,
@@ -25,6 +25,12 @@ export default function AudioPlayer({
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retriesRef = useRef(0);
+
+  useEffect(() => {
+    retriesRef.current = 0;
+  }, [abbaDir, section, noteId, fileName]);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,19 +48,7 @@ export default function AudioPlayer({
     return () => {
       cancelled = true;
     };
-  }, [abbaDir, section, noteId, fileName]);
-
-  // Force WebKit to load the blob immediately so the native controls stop
-  // showing a spinner before the user presses play.
-  useEffect(() => {
-    const el = audioRef.current;
-    if (!el || !src) return;
-    try {
-      el.load();
-    } catch (e) {
-      console.warn("[audio] load() failed:", e);
-    }
-  }, [src]);
+  }, [abbaDir, section, noteId, fileName, attempt]);
 
   useEffect(() => {
     const el = audioRef.current;
@@ -140,7 +134,17 @@ export default function AudioPlayer({
             src={src}
             onLoadedMetadata={() => setReady(true)}
             onCanPlay={() => setReady(true)}
-            onError={() => setError("The browser could not play this file.")}
+            onError={(e) => {
+              const err = e.currentTarget.error;
+              console.warn("[audio] playback error:", err?.code, err?.message);
+              if (retriesRef.current < 2) {
+                retriesRef.current += 1;
+                forgetAbbaNoteAssetBlob(abbaDir, section, noteId, fileName);
+                setAttempt((n) => n + 1);
+                return;
+              }
+              setError("The browser could not play this file.");
+            }}
             className="w-full"
             style={{ height: 40, opacity: ready ? 1 : 0.6 }}
           />
