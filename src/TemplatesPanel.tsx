@@ -62,44 +62,44 @@ function CustomDropdown({
 
     return (
         <div className="relative w-full" ref={dropdownRef}>
-            <button
-                type="button"
-                onClick={() => setIsOpen(!isOpen)}
-                className="w-full flex items-center justify-between bg-[#131819] border border-[#2a3136] rounded px-2 py-1.5 text-xs text-gray-200 outline-none hover:border-[#30363d] transition-colors"
-            >
-                <span className="flex items-center gap-1.5 truncate">
-                    {selectedOption ? (
-                        <>
-                            {selectedOption.icon && <span>{selectedOption.icon}</span>}
-                            {selectedOption.label}
-                        </>
-                    ) : (
-                        <span className="text-gray-500">{placeholder}</span>
-                    )}
-                </span>
-                <ChevronDown size={12} className={`text-gray-500 transition-transform ${isOpen ? "rotate-180" : ""}`} />
-            </button>
+        <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full flex items-center justify-between bg-[#131819] border border-[#2a3136] rounded px-2 py-1.5 text-xs text-gray-200 outline-none hover:border-[#30363d] transition-colors"
+        >
+        <span className="flex items-center gap-1.5 truncate">
+        {selectedOption ? (
+            <>
+            {selectedOption.icon && <span>{selectedOption.icon}</span>}
+            {selectedOption.label}
+            </>
+        ) : (
+            <span className="text-gray-500">{placeholder}</span>
+        )}
+        </span>
+        <ChevronDown size={12} className={`text-gray-500 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+        </button>
 
-            {isOpen && (
-                <div className="absolute z-50 w-full mt-1 bg-[#1e2327] border border-[#2a3136] rounded shadow-lg max-h-60 overflow-y-auto py-1">
-                    {options.map((opt) => (
-                        <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => {
-                                onChange(opt.value);
-                                setIsOpen(false);
-                            }}
-                            className={`w-full text-left px-3 py-1.5 text-xs flex items-center gap-2 hover:bg-[#2a3136] transition-colors ${
-                                value === opt.value ? "text-blue-400 bg-[#161a1d]" : "text-gray-300"
-                            }`}
-                        >
-                            {opt.icon && <span>{opt.icon}</span>}
-                            {opt.label}
-                        </button>
-                    ))}
-                </div>
-            )}
+        {isOpen && (
+            <div className="absolute z-50 w-full mt-1 bg-[#1e2327] border border-[#2a3136] rounded shadow-lg max-h-60 overflow-y-auto py-1">
+            {options.map((opt) => (
+                <button
+                key={opt.value}
+                type="button"
+                onClick={() => {
+                    onChange(opt.value);
+                    setIsOpen(false);
+                }}
+                className={`w-full text-left px-3 py-1.5 text-xs flex items-center gap-2 hover:bg-[#2a3136] transition-colors ${
+                    value === opt.value ? "text-blue-400 bg-[#161a1d]" : "text-gray-300"
+                }`}
+                >
+                {opt.icon && <span>{opt.icon}</span>}
+                {opt.label}
+                </button>
+            ))}
+            </div>
+        )}
         </div>
     );
 }
@@ -468,6 +468,26 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
             placeholder={"## Heading\n- bullet\n- [ ] checkbox\n\nWrite the template as Markdown."}
             className="w-full h-56 bg-[#0f1315] border border-[#30363d] rounded p-2 text-xs text-gray-200 font-mono leading-relaxed outline-none focus:ring-1 focus:ring-blue-500 resize-y"
             />
+            <label className="flex items-center gap-2 text-xs text-gray-200 cursor-pointer">
+            <input
+            type="checkbox"
+            checked={!!editing.slash}
+            onChange={(e) => setEditing({ ...editing, slash: e.target.checked })}
+            />
+            <span>Add as a / command</span>
+            </label>
+            {editing.slash && (
+                <div className="flex items-center gap-1">
+                <span className="text-xs font-mono text-gray-500">/</span>
+                <input
+                value={editing.slashName ?? ""}
+                onChange={(e) => setEditing({ ...editing, slashName: e.target.value.toLowerCase().replace(/^\/+/, "").replace(/\s+/g, "-") })}
+                placeholder={editing.name.trim().toLowerCase().replace(/\s+/g, "-") || "command"}
+                aria-label="Command name"
+                className="flex-1 bg-[#0f1315] border border-[#30363d] rounded px-2 py-1.5 text-xs font-mono text-gray-100 outline-none focus:ring-1 focus:ring-blue-500"
+                />
+                </div>
+            )}
             <div className="flex gap-2 justify-end">
             <button className={btn} onClick={() => setEditing(null)}>
             Cancel
@@ -497,12 +517,12 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
                 </div>
                 <div className="w-48 flex-shrink-0">
                 <CustomDropdown
-                    value={data.templates.some((x) => x.id === data.defaults[t.key]) ? data.defaults[t.key] : ""}
-                    onChange={(val) => setDefault(t.key, val)}
-                    options={[
-                        { value: "", label: "None" },
-                        ...data.templates.map((x) => ({ value: x.id, label: x.name, icon: x.icon })),
-                    ]}
+                value={data.templates.some((x) => x.id === data.defaults[t.key]) ? data.defaults[t.key] : ""}
+                onChange={(val) => setDefault(t.key, val)}
+                options={[
+                    { value: "", label: "None" },
+                    ...data.templates.map((x) => ({ value: x.id, label: x.name, icon: x.icon })),
+                ]}
                 />
                 </div>
                 </div>
@@ -554,14 +574,14 @@ export default function TemplatesPanel({ vaultPath }: { vaultPath: string }) {
         </div>
         <div className="flex gap-2">
         <button className={btn} onClick={importTemplates}>
-            <ArrowDownToLine size={12} /> Import templates
+        <ArrowDownToLine size={12} /> Import templates
         </button>
         <button
-            className={btn}
-            onClick={exportTemplates}
-            disabled={data.templates.length === 0}
+        className={btn}
+        onClick={exportTemplates}
+        disabled={data.templates.length === 0}
         >
-            <ArrowUpFromLine size={12} /> Export templates
+        <ArrowUpFromLine size={12} /> Export templates
         </button>
         </div>
         <p className="text-[10px] text-gray-600 mt-2">

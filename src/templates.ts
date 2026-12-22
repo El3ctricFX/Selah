@@ -11,6 +11,10 @@ export interface NoteTemplate {
     body: string;
     /** Set when the template was copied from a built-in preset. */
     presetId?: string;
+    /** Opt-in: list this template as its own "/" command. */
+    slash?: boolean;
+    /** Command word without the "/". Falls back to the template name. */
+    slashName?: string;
 }
 
 export interface TemplateData {
@@ -65,9 +69,9 @@ const norm = (p: string) => p.replace(/\\/g, "/");
  *  pasted or preset-inherited indentation. */
 function stripLeadingIndent(text: string): string {
     return text
-        .split("\n")
-        .map((line) => line.replace(/^[ \t]+/, ""))
-        .join("\n");
+    .split("\n")
+    .map((line) => line.replace(/^[ \t]+/, ""))
+    .join("\n");
 }
 
 async function readMeta(vault: string): Promise<any> {
@@ -86,10 +90,10 @@ export async function loadTemplateData(vault: string | null = vaultRoot): Promis
     const meta = await readMeta(vault);
     setCache({
         templates: Array.isArray(meta.templates) ? meta.templates : [],
-        defaults:
-            meta.templateDefaults && typeof meta.templateDefaults === "object"
-            ? meta.templateDefaults
-            : {},
+             defaults:
+                 meta.templateDefaults && typeof meta.templateDefaults === "object"
+                 ? meta.templateDefaults
+                 : {},
     });
     return cache;
 }
@@ -174,29 +178,29 @@ export interface TemplatePreset {
 }
 
 export const TEMPLATE_PRESETS: TemplatePreset[] = [
-{
-    id: "daily-blessings",
-    name: "Daily Blessings",
-    icon: "💝",
-    description: "Centered, colorful blessings list",
-    body: `<div align="center">
+    {
+        id: "daily-blessings",
+        name: "Daily Blessings",
+        icon: "💝",
+        description: "Centered, colorful blessings list",
+        body: `<div align="center">
 
-# **{{c=yellow}}💝 {{/}}****{{c=green}}Daily{{/}}** *{{c=blue}}Blessings🙏 {{/}}*
+        # **{{c=yellow}}💝 {{/}}****{{c=green}}Daily{{/}}** *{{c=blue}}Blessings🙏 {{/}}*
 
-</div>
+        </div>
 
----
+        ---
 
-<div align="center">
+        <div align="center">
 
-* replace
-*
+        * replace
+        *
 
-</div>
+        </div>
 
----
-`,
-},
+        ---
+        `,
+    },
 {
     id: "prayer-rainbow",
     name: "Prayer",
@@ -204,45 +208,45 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
     description: "Rainbow title, prayer text, Lord's Prayer verse, closing blessing",
     body: `<div align="center">
 
-# {{c=red}}✝️ P{{/}}{{c=orange}}r{{/}}{{c=yellow}}a{{/}}{{c=green}}y{{/}}{{c=blue}}e{{/}}{{c=purple}}r{{/}}{{c=pink}}s{{/}}{{c=purple}}🙏 {{/}}
+    # {{c=red}}✝️ P{{/}}{{c=orange}}r{{/}}{{c=yellow}}a{{/}}{{c=green}}y{{/}}{{c=blue}}e{{/}}{{c=purple}}r{{/}}{{c=pink}}s{{/}}{{c=purple}}🙏 {{/}}
 
-</div>
+    </div>
 
----
+    ---
 
-<div align="center">
+    <div align="center">
 
-Prayer Here
+    Prayer Here
 
-</div>
+    </div>
 
-::: scripture reference="Matthew 6:9-13" text="9 After this manner therefore pray ye: Our Father which art in heaven, Hallowed be thy name.&#10;10 Thy kingdom come. Thy will be done in earth, as it is in heaven.&#10;11 Give us this day our daily bread.&#10;12 And forgive us our debts, as we forgive our debtors.&#10;13 And lead us not into temptation, but deliver us from evil: For thine is the kingdom, and the power, and the glory, for ever. Amen." collapsed="false"
+    ::: scripture reference="Matthew 6:9-13" text="9 After this manner therefore pray ye: Our Father which art in heaven, Hallowed be thy name.&#10;10 Thy kingdom come. Thy will be done in earth, as it is in heaven.&#10;11 Give us this day our daily bread.&#10;12 And forgive us our debts, as we forgive our debtors.&#10;13 And lead us not into temptation, but deliver us from evil: For thine is the kingdom, and the power, and the glory, for ever. Amen." collapsed="false"
 
-<div align="center">
+    <div align="center">
 
-**IN THE** **{{c=yellow}}MIGHTY NAME{{/}}** **OF** **{{c=green}}THE FATHER{{/}}****,** **{{c=yellow}}THE SON{{/}}****, AND THE** **{{c=blue}}HOLY SPIRIT{{/}}**\\
-**{{c=red}}WE PRAY{{/}}**\\
-**{{c=red}}A{{/}}****{{c=yellow}}M{{/}}****{{c=blue}}E{{/}}****{{c=pink}}N{{/}}**
+    **IN THE** **{{c=yellow}}MIGHTY NAME{{/}}** **OF** **{{c=green}}THE FATHER{{/}}****,** **{{c=yellow}}THE SON{{/}}****, AND THE** **{{c=blue}}HOLY SPIRIT{{/}}**\\
+    **{{c=red}}WE PRAY{{/}}**\\
+    **{{c=red}}A{{/}}****{{c=yellow}}M{{/}}****{{c=blue}}E{{/}}****{{c=pink}}N{{/}}**
 
-</div>`,
+    </div>`,
 },
-    {
-        id: "daily-reflection",
-        name: "Daily Reflection",
-        icon: "🌅",
-        description: "Gratitude, the day, lessons, tomorrow",
-        body: `## Gratitude
-        -
+{
+    id: "daily-reflection",
+    name: "Daily Reflection",
+    icon: "🌅",
+    description: "Gratitude, the day, lessons, tomorrow",
+    body: `## Gratitude
+    -
 
-        ## What happened today
-
-
-        ## What I'm learning
+    ## What happened today
 
 
-        ## Tomorrow
-        - [ ] `,
-    },
+    ## What I'm learning
+
+
+    ## Tomorrow
+    - [ ] `,
+},
 {
     id: "morning-devotion",
     name: "Morning Devotion",

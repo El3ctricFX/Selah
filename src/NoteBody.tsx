@@ -4413,6 +4413,31 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
       }
     };
 
+    const insertTemplateRef = useRef(insertTemplate);
+    insertTemplateRef.current = insertTemplate;
+
+    // Opted-in templates are their own command: a template named "Prayer" is /prayer.
+    const templateCommandItems = async () => {
+      const { templates } = await loadTemplateData();
+      return templates.filter((t) => t.slash && t.name.trim()).map((t) => {
+        const command = t.slashName || t.name.trim().toLowerCase().replace(/\s+/g, "-");
+        return {
+          title: command,
+          subtext: `Insert the "${t.name.trim()}" template`,
+                                                                   group: "My templates",
+                                                                   icon: <span className="text-base">{t.icon || "📋"}</span>,
+                                                                   onItemClick: () => {
+                                                                     try {
+                                                                       templateRefIdRef.current = editor.getTextCursorPosition().block.id;
+                                                                     } catch {
+                                                                       templateRefIdRef.current = null;
+                                                                     }
+                                                                     void insertTemplateRef.current(t);
+                                                                   },
+        };
+      });
+    };
+
     const insertImageMenuItem = useCallback(
       () => ({
         title: "Upload image",
@@ -4693,7 +4718,7 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
                                       insertScriptureMenuItem(),
                                       insertTemplateMenuItem(),
                                       insertImageGalleryMenuItem(),
-
+                                      ...(await templateCommandItems()),
         ];
         if (lastBasicBlockIndex !== -1) {
           defaultItems.splice(lastBasicBlockIndex + 1, 0, ...extra);
