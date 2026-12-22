@@ -225,7 +225,7 @@ async function runExport(
     const safe = name.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Selah-notes';
     const dest = await saveDialog({
       defaultPath: `${safe}.selahpack`,
-      filters: [{ name: 'Selah note pack', extensions: ['selahpack'] }],
+        filters: [{ name: 'Selah note pack', extensions: ['selahpack'] }],
     });
     if (!dest) return;
     const r = await exportPack(paths, dest);
@@ -261,7 +261,7 @@ export default function Sidebar(props: SidebarProps) {
 
   const [draggedCatId, setDraggedCatId] = useState<string | null>(null);
   const [dragOverCat, setDragOverCat] = useState<
-    { id: string; position: 'before' | 'after' } | null
+  { id: string; position: 'before' | 'after' } | null
   >(null);
   const justDraggedRef = useRef(false);
 
@@ -285,14 +285,14 @@ export default function Sidebar(props: SidebarProps) {
     }
 
     const catsArr: Category[] = Array.isArray(fresh.categories)
-      ? fresh.categories
-      : categories;
+    ? fresh.categories
+    : categories;
     const byId = new Map(catsArr.map((c) => [c.id, c] as const));
 
     // Build current order: honor categoryOrder, append any orphans.
     const baseOrder: string[] = Array.isArray(fresh.categoryOrder)
-      ? [...fresh.categoryOrder]
-      : catsArr.map((c) => c.id);
+    ? [...fresh.categoryOrder]
+    : catsArr.map((c) => c.id);
     for (const c of catsArr) {
       if (!baseOrder.includes(c.id)) baseOrder.push(c.id);
     }
@@ -334,21 +334,21 @@ export default function Sidebar(props: SidebarProps) {
     };
     window.addEventListener('sidebar-show-extensions-changed', handler);
     return () =>
-      window.removeEventListener('sidebar-show-extensions-changed', handler);
+    window.removeEventListener('sidebar-show-extensions-changed', handler);
   }, []);
 
   const activeCategory =
-    categories.find((c) => c.id === activeCategoryId) || categories[0] || null;
+  categories.find((c) => c.id === activeCategoryId) || categories[0] || null;
 
   const categoryDir = async (cat: Category) =>
-    cat.dirName ? await join(vaultPath, cat.dirName) : vaultPath;
+  cat.dirName ? await join(vaultPath, cat.dirName) : vaultPath;
 
   const saveMetadata = async (next: any) => {
     setMetadata(next);
     try {
       await writeFileAtomic(
         await join(vaultPath, '.vault_metadata.json'),
-        JSON.stringify(next, null, 2)
+                            JSON.stringify(next, null, 2)
       );
       window.dispatchEvent(new Event('metadata-changed'));
     } catch (e) { console.error('[vault] metadata write failed:', e); }
@@ -366,7 +366,7 @@ export default function Sidebar(props: SidebarProps) {
     try {
       await writeFileAtomic(
         await join(vaultPath, '.vault_metadata.json'),
-        JSON.stringify(merged, null, 2)
+                            JSON.stringify(merged, null, 2)
       );
       window.dispatchEvent(new Event('metadata-changed'));
     } catch (e) { console.error('[vault] folderMeta write failed:', e); }
@@ -403,9 +403,9 @@ export default function Sidebar(props: SidebarProps) {
         ...meta,
         categories: migrated,
         categoryOrder:
-          Array.isArray(meta.sectionOrder) && meta.sectionOrder.length
-            ? meta.sectionOrder
-            : migrated.map((c: any) => c.id),
+        Array.isArray(meta.sectionOrder) && meta.sectionOrder.length
+        ? meta.sectionOrder
+        : migrated.map((c: any) => c.id),
       };
       delete meta.sections;
       delete meta.sectionOrder;
@@ -448,9 +448,9 @@ export default function Sidebar(props: SidebarProps) {
 
     const order = Array.isArray(meta.categoryOrder) ? meta.categoryOrder : [];
     const ordered: Category[] = order
-      .map((id: string) => meta.categories.find((c: Category) => c.id === id))
-      .filter(Boolean)
-      .concat(meta.categories.filter((c: Category) => !order.includes(c.id)));
+    .map((id: string) => meta.categories.find((c: Category) => c.id === id))
+    .filter(Boolean)
+    .concat(meta.categories.filter((c: Category) => !order.includes(c.id)));
 
     setCategories(ordered);
 
@@ -484,12 +484,12 @@ export default function Sidebar(props: SidebarProps) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSwitcherOpen(false);
     };
-    document.addEventListener('mousedown', handler);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', handler);
-      document.removeEventListener('keydown', onKey);
-    };
+      document.addEventListener('mousedown', handler);
+      document.addEventListener('keydown', onKey);
+      return () => {
+        document.removeEventListener('mousedown', handler);
+        document.removeEventListener('keydown', onKey);
+      };
   }, [switcherOpen]);
 
   useEffect(() => {
@@ -501,12 +501,12 @@ export default function Sidebar(props: SidebarProps) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSettingsMenuOpen(false);
     };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
+      document.addEventListener('mousedown', onDown);
+      document.addEventListener('keydown', onKey);
+      return () => {
+        document.removeEventListener('mousedown', onDown);
+        document.removeEventListener('keydown', onKey);
+      };
   }, [settingsMenuOpen]);
 
   useEffect(() => {
@@ -521,12 +521,12 @@ export default function Sidebar(props: SidebarProps) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setCategoryIconPicker(null);
     };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
+      document.addEventListener('mousedown', onDown);
+      document.addEventListener('keydown', onKey);
+      return () => {
+        document.removeEventListener('mousedown', onDown);
+        document.removeEventListener('keydown', onKey);
+      };
   }, [categoryIconPicker]);
 
   const sanitizeDirName = (name: string) => {
@@ -548,22 +548,22 @@ export default function Sidebar(props: SidebarProps) {
   const createCategory = async (mode: Category['mode']) => {
     setSwitcherOpen(false);
     const label =
-      mode === 'journal' ? 'journal' :
-      mode === 'gallery' ? 'gallery' :
-      mode === 'entries' ? 'entries' :
-      mode === 'abba' ? 'Abba (faith)' :
-      mode.startsWith('plugin:') ? (pluginTypeFor(mode)?.label || 'plugin') : 'notes';
+    mode === 'journal' ? 'journal' :
+    mode === 'gallery' ? 'gallery' :
+    mode === 'entries' ? 'entries' :
+    mode === 'abba' ? 'Abba' :
+    mode.startsWith('plugin:') ? (pluginTypeFor(mode)?.label || 'plugin') : 'notes';
     const rawName = await promptAsync(`Name your new ${label} category:`);
     if (!rawName) return;
 
     const dirName = sanitizeDirName(rawName);
     const id = `cat-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const icon =
-      mode === 'journal' ? '📅' :
-      mode === 'gallery' ? '🎨' :
-      mode === 'entries' ? '📔' :
-      mode === 'abba' ? '🙏' :
-      mode.startsWith('plugin:') ? (pluginTypeFor(mode)?.icon || '🧩') : '🗒️';
+    mode === 'journal' ? '📅' :
+    mode === 'gallery' ? '🎨' :
+    mode === 'entries' ? '📔' :
+    mode === 'abba' ? '🙏' :
+    mode.startsWith('plugin:') ? (pluginTypeFor(mode)?.icon || '🧩') : '🗒️';
     const cat: Category = { id, name: rawName.trim() || dirName, icon, mode, dirName };
 
     const folderPath = await join(vaultPath, dirName);
@@ -665,7 +665,7 @@ export default function Sidebar(props: SidebarProps) {
       categoryId: cat.id,
       categoryName: cat.name,
       top: Math.max(12, top),
-      left: Math.max(12, left),
+                          left: Math.max(12, left),
     });
   };
 
@@ -682,7 +682,7 @@ export default function Sidebar(props: SidebarProps) {
     // row, and any active-category display immediately. The async
     // metadata write below will then bring the on-disk state in line.
     setCategories((prev) =>
-      prev.map((c) => (c.id === cat.id ? { ...c, icon: emoji } : c))
+    prev.map((c) => (c.id === cat.id ? { ...c, icon: emoji } : c))
     );
 
     // Read the freshest metadata before writing so a concurrent change
@@ -694,451 +694,451 @@ export default function Sidebar(props: SidebarProps) {
     } catch {}
 
     const latestCats: Category[] = Array.isArray(latest.categories)
-      ? latest.categories
-      : categories;
+    ? latest.categories
+    : categories;
 
     await saveMetadata({
       ...latest,
       categories: latestCats.map((c: Category) =>
-        c.id === cat.id ? { ...c, icon: emoji } : c
+      c.id === cat.id ? { ...c, icon: emoji } : c
       ),
     });
     await loadVault();
     if (emoji === '') setCategoryIconPicker(null);
   };
 
-  // The Daily Journal is a first-class concept in Selah: it's the category
-  // the app auto-creates on a fresh vault, and it's what Home / Journal
-  // views key off of. It must never be deletable, regardless of what the
-  // metadata file says about `builtin` or `id` — both have been observed
-  // to be missing after a metadata wipe + repair cycle.
-  const isProtectedCategory = (cat: Category): boolean =>
+    // The Daily Journal is a first-class concept in Selah: it's the category
+    // the app auto-creates on a fresh vault, and it's what Home / Journal
+    // views key off of. It must never be deletable, regardless of what the
+    // metadata file says about `builtin` or `id` — both have been observed
+    // to be missing after a metadata wipe + repair cycle.
+    const isProtectedCategory = (cat: Category): boolean =>
     cat.id === "journal" ||
     (cat.builtin === true && cat.dirName === "Daily Journal");
 
-  const deleteCategory = async (cat: Category) => {
-    if (!isEdit) return;
-    if (isProtectedCategory(cat)) return;
-    const isRoot = !cat.dirName;
-    if (isRoot) {
-      const ok = await confirmAsync(`Remove "${cat.name}" from the sidebar?`);
-      if (!ok) return;
-    } else {
-      const ok = await confirmAsync(`Move the entire "${cat.name}" folder to the trash?`);
-      if (!ok) return;
+    const deleteCategory = async (cat: Category) => {
+      if (!isEdit) return;
+      if (isProtectedCategory(cat)) return;
+      const isRoot = !cat.dirName;
+      if (isRoot) {
+        const ok = await confirmAsync(`Remove "${cat.name}" from the sidebar?`);
+        if (!ok) return;
+      } else {
+        const ok = await confirmAsync(`Move the entire "${cat.name}" folder to the trash?`);
+        if (!ok) return;
+        try {
+          const dir = await join(vaultPath, cat.dirName);
+          if (await exists(dir)) {
+            notifyNoteDeleted(dir);
+            await moveToTrash(dir);
+          }
+        } catch (e) { console.error('[vault] could not trash category:', e); }
+      }
+      const cleanedFolderMeta: FolderMetaMap = {};
+      for (const k of Object.keys(folderMeta)) {
+        if (!k.startsWith(cat.id + '/')) cleanedFolderMeta[k] = folderMeta[k];
+      }
+      setFolderMeta(cleanedFolderMeta);
+      // Intentional deletion — bypass the shrink guard.
+      setMetadata({
+        ...metadata,
+        categories: metadata.categories.filter((c: Category) => c.id !== cat.id),
+                  categoryOrder: (metadata.categoryOrder || []).filter((id: string) => id !== cat.id),
+                  folderMeta: cleanedFolderMeta,
+      });
       try {
-        const dir = await join(vaultPath, cat.dirName);
-        if (await exists(dir)) {
-          notifyNoteDeleted(dir);
-          await moveToTrash(dir);
-        }
-      } catch (e) { console.error('[vault] could not trash category:', e); }
-    }
-    const cleanedFolderMeta: FolderMetaMap = {};
-    for (const k of Object.keys(folderMeta)) {
-      if (!k.startsWith(cat.id + '/')) cleanedFolderMeta[k] = folderMeta[k];
-    }
-    setFolderMeta(cleanedFolderMeta);
-    // Intentional deletion — bypass the shrink guard.
-    setMetadata({
-      ...metadata,
-      categories: metadata.categories.filter((c: Category) => c.id !== cat.id),
-      categoryOrder: (metadata.categoryOrder || []).filter((id: string) => id !== cat.id),
-      folderMeta: cleanedFolderMeta,
-    });
-    try {
-      await writeFileAtomic(
-        await join(vaultPath, '.vault_metadata.json'),
-        JSON.stringify({
-          ...metadata,
-          categories: metadata.categories.filter((c: Category) => c.id !== cat.id),
-          categoryOrder: (metadata.categoryOrder || []).filter((id: string) => id !== cat.id),
-          folderMeta: cleanedFolderMeta,
-        }, null, 2),
-        { allowShrink: true }
-      );
-      window.dispatchEvent(new Event('metadata-changed'));
-    } catch (e) { console.error('[vault] metadata write failed:', e); }
-    await loadVault();
-  };
+        await writeFileAtomic(
+          await join(vaultPath, '.vault_metadata.json'),
+                              JSON.stringify({
+                                ...metadata,
+                                categories: metadata.categories.filter((c: Category) => c.id !== cat.id),
+                                             categoryOrder: (metadata.categoryOrder || []).filter((id: string) => id !== cat.id),
+                                             folderMeta: cleanedFolderMeta,
+                              }, null, 2),
+                              { allowShrink: true }
+        );
+        window.dispatchEvent(new Event('metadata-changed'));
+      } catch (e) { console.error('[vault] metadata write failed:', e); }
+      await loadVault();
+    };
 
-  const vaultName = vaultPath.split(/[/\\]/).pop() || 'Vault';
+    const vaultName = vaultPath.split(/[/\\]/).pop() || 'Vault';
 
-  return (
-    <div className="h-full flex flex-col bg-[#161a1d] text-gray-200 select-none">
+    return (
+      <div className="h-full flex flex-col bg-[#161a1d] text-gray-200 select-none">
       {modal}
 
       <CleanupPanel
-        open={cleanupOpen && cleanupOn}
-        onClose={() => setCleanupOpen(false)}
-        vaultPath={vaultPath}
-        categories={categories}
+      open={cleanupOpen && cleanupOn}
+      onClose={() => setCleanupOpen(false)}
+      vaultPath={vaultPath}
+      categories={categories}
       />
 
       {categoryIconPicker && isEdit && createPortal(
         <div
-          ref={categoryIconPickerRef}
-          className="fixed z-[500] bg-[#1e2327] border border-[#2a3136] rounded-lg shadow-2xl overflow-hidden"
-          style={{ top: categoryIconPicker.top, left: categoryIconPicker.left }}
+        ref={categoryIconPickerRef}
+        className="fixed z-[500] bg-[#1e2327] border border-[#2a3136] rounded-lg shadow-2xl overflow-hidden"
+        style={{ top: categoryIconPicker.top, left: categoryIconPicker.left }}
         >
-          <div className="flex items-center justify-between px-3 py-2 border-b border-[#2a3136]">
-            <span className="text-xs text-gray-400 truncate">
-              Icon for <span className="text-gray-200">{categoryIconPicker.categoryName}</span>
-            </span>
-            <button
-              onClick={() => setCategoryIconPicker(null)}
-              className="text-gray-500 hover:text-gray-300 p-0.5"
-              title="Close"
-            >
-              <X size={12} />
-            </button>
-          </div>
-          <EmojiPicker
-            theme={Theme.DARK}
-            emojiStyle={EmojiStyle.NATIVE}
-            onEmojiClick={(d) => applyCategoryIcon(d.emoji)}
-            width={320}
-            height={360}
-            previewConfig={{ showPreview: false }}
-          />
-          <button
-            onClick={() => applyCategoryIcon('')}
-            className="w-full text-left text-xs text-gray-500 hover:text-red-400 hover:bg-[#2a3136] px-3 py-2 border-t border-[#2a3136]"
-          >
-            Remove icon
-          </button>
+        <div className="flex items-center justify-between px-3 py-2 border-b border-[#2a3136]">
+        <span className="text-xs text-gray-400 truncate">
+        Icon for <span className="text-gray-200">{categoryIconPicker.categoryName}</span>
+        </span>
+        <button
+        onClick={() => setCategoryIconPicker(null)}
+        className="text-gray-500 hover:text-gray-300 p-0.5"
+        title="Close"
+        >
+        <X size={12} />
+        </button>
+        </div>
+        <EmojiPicker
+        theme={Theme.DARK}
+        emojiStyle={EmojiStyle.NATIVE}
+        onEmojiClick={(d) => applyCategoryIcon(d.emoji)}
+        width={320}
+        height={360}
+        previewConfig={{ showPreview: false }}
+        />
+        <button
+        onClick={() => applyCategoryIcon('')}
+        className="w-full text-left text-xs text-gray-500 hover:text-red-400 hover:bg-[#2a3136] px-3 py-2 border-t border-[#2a3136]"
+        >
+        Remove icon
+        </button>
         </div>,
         document.body
       )}
 
       <div className="flex-shrink-0 border-b border-[#2a3136]">
-        <div className="px-3 pt-3 pb-2 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={onSwitchVault}
-            title={vaultPath}
-            className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer text-left"
-          >
-            <img
-              src="/logo.png"
-              alt="Selah"
-              className="w-6 h-6 flex-shrink-0 select-none"
-              draggable={false}
-            />
-            <div className="font-semibold text-xs text-gray-400 uppercase tracking-wider truncate hover:text-gray-200">
-              {vaultName}
-            </div>
-          </button>
-          <div className="flex items-center space-x-0.5 flex-shrink-0">
-            <button
-              onClick={onGoHome}
-              className="text-gray-500 hover:text-gray-200 p-1 rounded hover:bg-[#1e2327] transition-colors"
-              title="Home"
+      <div className="px-3 pt-3 pb-2 flex items-center justify-between gap-2">
+      <button
+      type="button"
+      onClick={onSwitchVault}
+      title={vaultPath}
+      className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer text-left"
+      >
+      <img
+      src="/logo.png"
+      alt="Selah"
+      className="w-6 h-6 flex-shrink-0 select-none"
+      draggable={false}
+      />
+      <div className="font-semibold text-xs text-gray-400 uppercase tracking-wider truncate hover:text-gray-200">
+      {vaultName}
+      </div>
+      </button>
+      <div className="flex items-center space-x-0.5 flex-shrink-0">
+      <button
+      onClick={onGoHome}
+      className="text-gray-500 hover:text-gray-200 p-1 rounded hover:bg-[#1e2327] transition-colors"
+      title="Home"
+      >
+      <Home size={13} />
+      </button>
+      {cleanupOn && (
+        <button
+        onClick={() => setCleanupOpen(true)}
+        className="text-gray-500 hover:text-blue-300 p-1 rounded hover:bg-[#1e2327] transition-colors"
+        title="Vault cleanup: find notes with photo problems"
+        >
+        <Sparkles size={13} />
+        </button>
+      )}
+
+      <div className="relative" ref={settingsMenuRef}>
+      <button
+      onClick={() => setSettingsMenuOpen((o) => !o)}
+      className={`p-1 rounded hover:bg-[#1e2327] transition-colors ${
+        settingsMenuOpen ? 'text-gray-200' : 'text-gray-500 hover:text-gray-200'
+      }`}
+      title="Settings"
+      >
+      <Settings size={13} />
+      </button>
+      {settingsMenuOpen && (
+        <div data-menu className="absolute right-0 top-full mt-1 z-40 bg-[var(--c-bg-panel,#1e2327)] bg-opacity-100 backdrop-blur-none border border-[var(--c-border,#2a3136)] rounded-md shadow-xl py-1 w-44">
+        <button
+        onClick={() => {
+          setSettingsMenuOpen(false);
+          onOpenSettings();
+        }}
+        className="w-full text-left px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center gap-2"
+        >
+        <Sliders size={13} /> <span>Settings</span>
+        </button>
+        <button
+        onClick={() => {
+          setSettingsMenuOpen(false);
+          invoke('open_new_window', { vault: vaultPath }).catch((e) =>
+          console.error('[vault] open_new_window failed:', e)
+          );
+        }}
+        className="w-full text-left px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center gap-2 border-t border-[#2a3136]"
+        >
+        <ExternalLink size={13} /> <span>New window</span>
+        </button>
+        <button
+        onClick={() => {
+          setSettingsMenuOpen(false);
+          onSwitchVault();
+        }}
+        className="w-full text-left px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center gap-2 border-t border-[#2a3136]"
+        >
+        <LogOut size={13} /> <span>Switch vault</span>
+        </button>
+        </div>
+      )}
+      </div>
+      {onCollapse && (
+        <button
+        onClick={onCollapse}
+        className="text-gray-500 hover:text-gray-200 p-1 rounded hover:bg-[#1e2327]"
+        title="Collapse sidebar (Ctrl+B)"
+        >
+        <PanelLeftClose size={13} />
+        </button>
+      )}
+      </div>
+      </div>
+
+      <div className="px-2 pb-2 relative" ref={switcherRef}>
+      <button
+      onClick={() => setSwitcherOpen((o) => !o)}
+      className="w-full flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-[#1e2327] transition-colors"
+      >
+      <div className="flex items-center space-x-2 truncate">
+      <span className="text-base flex-shrink-0">{activeCategory?.icon || '📄'}</span>
+      <span className="text-sm font-medium truncate">{activeCategory?.name || 'No category'}</span>
+      </div>
+      <ChevronDown
+      size={13}
+      className={`text-gray-500 transition-transform ${switcherOpen ? 'rotate-180' : ''}`}
+      />
+      </button>
+
+      {switcherOpen && (
+        <div data-menu className="absolute left-2 right-2 top-full mt-1 z-40 bg-[var(--c-bg-panel,#1e2327)] bg-opacity-100 backdrop-blur-none border border-[var(--c-border,#2a3136)] rounded-md shadow-xl py-1">
+        {categories.map((c) => {
+          const isDragging = draggedCatId === c.id;
+          const dropPos = dragOverCat?.id === c.id ? dragOverCat.position : null;
+          return (
+            <div
+            key={c.id}
+            draggable={isEdit}
+            onDragStart={(e) => {
+              if (!isEdit) return;
+              justDraggedRef.current = true;
+              setDraggedCatId(c.id);
+              try {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', c.id);
+              } catch {}
+            }}
+            onDragEnd={() => {
+              setDraggedCatId(null);
+              setDragOverCat(null);
+              setTimeout(() => { justDraggedRef.current = false; }, 60);
+            }}
+            onDragOver={(e) => {
+              if (!draggedCatId || draggedCatId === c.id) return;
+              e.preventDefault();
+              e.stopPropagation();
+              e.dataTransfer.dropEffect = 'move';
+              const rect = e.currentTarget.getBoundingClientRect();
+              const position: 'before' | 'after' =
+              e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+          if (
+            !dragOverCat ||
+            dragOverCat.id !== c.id ||
+            dragOverCat.position !== position
+          ) {
+            setDragOverCat({ id: c.id, position });
+          }
+            }}
+            onDragLeave={(e) => {
+              const related = e.relatedTarget as Node | null;
+              if (related && (e.currentTarget as Node).contains(related)) return;
+              if (dragOverCat?.id === c.id) setDragOverCat(null);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const fromId = draggedCatId || e.dataTransfer.getData('text/plain');
+              if (!fromId || fromId === c.id) {
+                setDragOverCat(null);
+                setDraggedCatId(null);
+                return;
+              }
+              const rect = e.currentTarget.getBoundingClientRect();
+              const before = e.clientY < rect.top + rect.height / 2;
+              void reorderCategories(fromId, c.id, before);
+              setDragOverCat(null);
+              setDraggedCatId(null);
+            }}
+            className={`group/cat relative flex items-center justify-between pl-1 pr-3 py-1.5 text-sm hover:bg-[#2a3136] ${
+              isDragging ? 'opacity-40' : ''
+            } ${c.id === activeCategory?.id ? 'text-gray-100' : 'text-gray-300'}`}
             >
-              <Home size={13} />
+            {dropPos === 'before' && (
+              <div className="absolute left-0 right-0 top-0 h-0.5 bg-blue-400 pointer-events-none z-10" />
+            )}
+            {dropPos === 'after' && (
+              <div className="absolute left-0 right-0 bottom-0 h-0.5 bg-blue-400 pointer-events-none z-10" />
+            )}
+            {isEdit && (
+              <GripVertical
+              size={11}
+              className={`flex-shrink-0 mr-0.5 cursor-grab active:cursor-grabbing transition-opacity ${
+                isDragging ? 'opacity-0' : 'opacity-40 group-hover/cat:opacity-80'
+              }`}
+              />
+            )}
+            <button
+            onClick={() => {
+              if (justDraggedRef.current) return;
+              setSwitcherOpen(false);
+              selectCategory(c);
+            }}
+            className="flex items-center space-x-2 truncate flex-grow text-left min-w-0"
+            >
+            <span>{c.icon}</span>
+            <span className="truncate">{c.name}</span>
+            {c.id === activeCategory?.id && (
+              <Check size={12} className="text-blue-400 flex-shrink-0" />
+            )}
             </button>
-            {cleanupOn && (
+            {isEdit && (
+              <div className="flex items-center space-x-0.5 opacity-0 group-hover/cat:opacity-100 transition-opacity">
               <button
-                onClick={() => setCleanupOpen(true)}
-                className="text-gray-500 hover:text-blue-300 p-1 rounded hover:bg-[#1e2327] transition-colors"
-                title="Vault cleanup: find notes with photo problems"
+              onClick={(e) => { e.stopPropagation(); renameCategory(c); }}
+              className="text-gray-500 hover:text-gray-200 p-1"
+              title="Rename"
               >
-                <Sparkles size={13} />
+              <Pencil size={11} />
               </button>
-            )}
-
-            <div className="relative" ref={settingsMenuRef}>
               <button
-                onClick={() => setSettingsMenuOpen((o) => !o)}
-                className={`p-1 rounded hover:bg-[#1e2327] transition-colors ${
-                  settingsMenuOpen ? 'text-gray-200' : 'text-gray-500 hover:text-gray-200'
-                }`}
-                title="Settings"
+              data-category-icon-btn
+              onClick={(e) => {
+                e.stopPropagation();
+                changeCategoryIcon(c, e.clientX, e.clientY);
+              }}
+              className={`p-1 ${
+                categoryIconPicker?.categoryId === c.id
+                ? 'text-blue-400 hover:text-blue-300'
+                : 'text-gray-500 hover:text-gray-200'
+              }`}
+              title="Change icon"
               >
-                <Settings size={13} />
+              <Smile size={11} />
               </button>
-              {settingsMenuOpen && (
-                <div data-menu className="absolute right-0 top-full mt-1 z-40 bg-[var(--c-bg-panel,#1e2327)] bg-opacity-100 backdrop-blur-none border border-[var(--c-border,#2a3136)] rounded-md shadow-xl py-1 w-44">
-                  <button
-                    onClick={() => {
-                      setSettingsMenuOpen(false);
-                      onOpenSettings();
-                    }}
-                    className="w-full text-left px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center gap-2"
-                  >
-                    <Sliders size={13} /> <span>Settings</span>
-                  </button>
-                  <button
-                  onClick={() => {
-                    setSettingsMenuOpen(false);
-                    invoke('open_new_window', { vault: vaultPath }).catch((e) =>
-                    console.error('[vault] open_new_window failed:', e)
-                    );
-                  }}
-                  className="w-full text-left px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center gap-2 border-t border-[#2a3136]"
-                  >
-                  <ExternalLink size={13} /> <span>New window</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setSettingsMenuOpen(false);
-                      onSwitchVault();
-                    }}
-                    className="w-full text-left px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center gap-2 border-t border-[#2a3136]"
-                  >
-                    <LogOut size={13} /> <span>Switch vault</span>
-                  </button>
-                </div>
-              )}
-            </div>
-            {onCollapse && (
-              <button
-                onClick={onCollapse}
-                className="text-gray-500 hover:text-gray-200 p-1 rounded hover:bg-[#1e2327]"
-                title="Collapse sidebar (Ctrl+B)"
-              >
-                <PanelLeftClose size={13} />
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="px-2 pb-2 relative" ref={switcherRef}>
-          <button
-            onClick={() => setSwitcherOpen((o) => !o)}
-            className="w-full flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-[#1e2327] transition-colors"
-          >
-            <div className="flex items-center space-x-2 truncate">
-              <span className="text-base flex-shrink-0">{activeCategory?.icon || '📄'}</span>
-              <span className="text-sm font-medium truncate">{activeCategory?.name || 'No category'}</span>
-            </div>
-            <ChevronDown
-              size={13}
-              className={`text-gray-500 transition-transform ${switcherOpen ? 'rotate-180' : ''}`}
-            />
-          </button>
-
-          {switcherOpen && (
-            <div data-menu className="absolute left-2 right-2 top-full mt-1 z-40 bg-[var(--c-bg-panel,#1e2327)] bg-opacity-100 backdrop-blur-none border border-[var(--c-border,#2a3136)] rounded-md shadow-xl py-1">
-              {categories.map((c) => {
-                const isDragging = draggedCatId === c.id;
-                const dropPos = dragOverCat?.id === c.id ? dragOverCat.position : null;
-                return (
-                <div
-                  key={c.id}
-                  draggable={isEdit}
-                  onDragStart={(e) => {
-                    if (!isEdit) return;
-                    justDraggedRef.current = true;
-                    setDraggedCatId(c.id);
-                    try {
-                      e.dataTransfer.effectAllowed = 'move';
-                      e.dataTransfer.setData('text/plain', c.id);
-                    } catch {}
-                  }}
-                  onDragEnd={() => {
-                    setDraggedCatId(null);
-                    setDragOverCat(null);
-                    setTimeout(() => { justDraggedRef.current = false; }, 60);
-                  }}
-                  onDragOver={(e) => {
-                    if (!draggedCatId || draggedCatId === c.id) return;
-                    e.preventDefault();
-                    e.stopPropagation();
-                    e.dataTransfer.dropEffect = 'move';
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const position: 'before' | 'after' =
-                      e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
-                    if (
-                      !dragOverCat ||
-                      dragOverCat.id !== c.id ||
-                      dragOverCat.position !== position
-                    ) {
-                      setDragOverCat({ id: c.id, position });
-                    }
-                  }}
-                  onDragLeave={(e) => {
-                    const related = e.relatedTarget as Node | null;
-                    if (related && (e.currentTarget as Node).contains(related)) return;
-                    if (dragOverCat?.id === c.id) setDragOverCat(null);
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const fromId = draggedCatId || e.dataTransfer.getData('text/plain');
-                    if (!fromId || fromId === c.id) {
-                      setDragOverCat(null);
-                      setDraggedCatId(null);
-                      return;
-                    }
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const before = e.clientY < rect.top + rect.height / 2;
-                    void reorderCategories(fromId, c.id, before);
-                    setDragOverCat(null);
-                    setDraggedCatId(null);
-                  }}
-                  className={`group/cat relative flex items-center justify-between pl-1 pr-3 py-1.5 text-sm hover:bg-[#2a3136] ${
-                    isDragging ? 'opacity-40' : ''
-                  } ${c.id === activeCategory?.id ? 'text-gray-100' : 'text-gray-300'}`}
+              {!isProtectedCategory(c) && (
+                <button
+                onClick={(e) => { e.stopPropagation(); deleteCategory(c); }}
+                className="text-gray-500 hover:text-red-400 p-1"
+                title="Delete"
                 >
-                  {dropPos === 'before' && (
-                    <div className="absolute left-0 right-0 top-0 h-0.5 bg-blue-400 pointer-events-none z-10" />
-                  )}
-                  {dropPos === 'after' && (
-                    <div className="absolute left-0 right-0 bottom-0 h-0.5 bg-blue-400 pointer-events-none z-10" />
-                  )}
-                  {isEdit && (
-                    <GripVertical
-                      size={11}
-                      className={`flex-shrink-0 mr-0.5 cursor-grab active:cursor-grabbing transition-opacity ${
-                        isDragging ? 'opacity-0' : 'opacity-40 group-hover/cat:opacity-80'
-                      }`}
-                    />
-                  )}
-                  <button
-                    onClick={() => {
-                      if (justDraggedRef.current) return;
-                      setSwitcherOpen(false);
-                      selectCategory(c);
-                    }}
-                    className="flex items-center space-x-2 truncate flex-grow text-left min-w-0"
-                  >
-                    <span>{c.icon}</span>
-                    <span className="truncate">{c.name}</span>
-                    {c.id === activeCategory?.id && (
-                      <Check size={12} className="text-blue-400 flex-shrink-0" />
-                    )}
-                  </button>
-                  {isEdit && (
-                  <div className="flex items-center space-x-0.5 opacity-0 group-hover/cat:opacity-100 transition-opacity">
-                  <button
-                  onClick={(e) => { e.stopPropagation(); renameCategory(c); }}
-                  className="text-gray-500 hover:text-gray-200 p-1"
-                  title="Rename"
-                  >
-                  <Pencil size={11} />
-                  </button>
-                  <button
-                  data-category-icon-btn
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    changeCategoryIcon(c, e.clientX, e.clientY);
-                  }}
-                  className={`p-1 ${
-                    categoryIconPicker?.categoryId === c.id
-                    ? 'text-blue-400 hover:text-blue-300'
-                    : 'text-gray-500 hover:text-gray-200'
-                  }`}
-                  title="Change icon"
-                  >
-                  <Smile size={11} />
-                  </button>
-                  {!isProtectedCategory(c) && (
-                    <button
-                    onClick={(e) => { e.stopPropagation(); deleteCategory(c); }}
-                    className="text-gray-500 hover:text-red-400 p-1"
-                    title="Delete"
-                    >
-                    <Trash2 size={11} />
-                    </button>
-                  )}
-                  </div>
-                  )}
-                </div>
-              );
-              })}
-              {isEdit && (
-              <div className="border-t border-[#2a3136] mt-1 pt-1">
-                <div className="px-3 py-1 text-[10px] text-gray-500 uppercase tracking-wider">New category</div>
-                <button onClick={() => createCategory('journal')} className="w-full flex items-center space-x-2 px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] text-left">
-                  <CalendarDays size={13} /> <span>Journal</span>
+                <Trash2 size={11} />
                 </button>
-                <button onClick={() => createCategory('notes')} className="w-full flex items-center space-x-2 px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] text-left">
-                  <NotebookText size={13} /> <span>Notes</span>
-                </button>
-                <button onClick={() => createCategory('gallery')} className="w-full flex items-center space-x-2 px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] text-left">
-                  <ImageIcon size={13} /> <span>Gallery</span>
-                </button>
-                <button onClick={() => createCategory('entries')} className="w-full flex items-center space-x-2 px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] text-left">
-                  <FileText size={13} /> <span>Entries</span>
-                </button>
-                <button onClick={() => createCategory('abba')} className="w-full flex items-center space-x-2 px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] text-left">
-                  <Church size={13} /> <span>Abba (faith)</span>
-                </button>
-                {plugins.categoryTypes.map((t) => (
-                  <button
-                    key={t.mode}
-                    onClick={() => createCategory(t.mode as Category['mode'])}
-                    title={t.description}
-                    className="w-full flex items-center space-x-2 px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] text-left"
-                  >
-                    <span className="w-[13px] text-center text-xs leading-none">{t.icon || '🧩'}</span>
-                    <span>{t.label}</span>
-                  </button>
-                ))}
-              </div>
               )}
+              </div>
+            )}
             </div>
-          )}
+          );
+        })}
+        {isEdit && (
+          <div className="border-t border-[#2a3136] mt-1 pt-1">
+          <div className="px-3 py-1 text-[10px] text-gray-500 uppercase tracking-wider">New category</div>
+          <button onClick={() => createCategory('journal')} className="w-full flex items-center space-x-2 px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] text-left">
+          <CalendarDays size={13} /> <span>Journal</span>
+          </button>
+          <button onClick={() => createCategory('notes')} className="w-full flex items-center space-x-2 px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] text-left">
+          <NotebookText size={13} /> <span>Notes</span>
+          </button>
+          <button onClick={() => createCategory('gallery')} className="w-full flex items-center space-x-2 px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] text-left">
+          <ImageIcon size={13} /> <span>Gallery</span>
+          </button>
+          <button onClick={() => createCategory('entries')} className="w-full flex items-center space-x-2 px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] text-left">
+          <FileText size={13} /> <span>Entries</span>
+          </button>
+          <button onClick={() => createCategory('abba')} className="w-full flex items-center space-x-2 px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] text-left">
+          <Church size={13} /> <span>Abba</span>
+          </button>
+          {plugins.categoryTypes.map((t) => (
+            <button
+            key={t.mode}
+            onClick={() => createCategory(t.mode as Category['mode'])}
+            title={t.description}
+            className="w-full flex items-center space-x-2 px-3 py-1.5 text-sm text-gray-300 hover:bg-[#2a3136] text-left"
+            >
+            <span className="w-[13px] text-center text-xs leading-none">{t.icon || '🧩'}</span>
+            <span>{t.label}</span>
+            </button>
+          ))}
+          </div>
+        )}
         </div>
+      )}
+      </div>
       </div>
 
       <div className="flex-grow overflow-y-auto min-h-0">
-        {activeCategory?.mode === 'journal' && (
-          <JournalTree
-            key={activeCategory.id}
-            category={activeCategory}
-            categoryDir={categoryDir}
-            activeView={activeView}
-            folderMeta={folderMeta}
-            saveFolderMeta={saveFolderMeta}
-            showExtensions={showExtensions}
-            onOpenDay={onOpenJournalDay}
-            onOpenMonth={onOpenJournalMonth}
-            onOpenToday={onOpenJournalToday}
-            onOpenTimeline={onOpenJournalTimeline}
-            onOpenNote={onOpenNote}
-            confirmAsync={confirmAsync}
-            promptAsync={promptAsync}
-          />
-        )}
-        {(activeCategory?.mode === 'entries' || (activeCategory?.mode?.startsWith('plugin:') && pluginTypeFor(activeCategory.mode)?.layout === 'entries')) && (
-          <EntriesTree
-            key={activeCategory.id}
-            category={activeCategory}
-            categoryDir={categoryDir}
-            vaultPath={vaultPath}
-            activeView={activeView}
-            onOpenNote={onOpenNote}
-            onOpenEntries={onOpenEntries}
-            confirmAsync={confirmAsync}
-            promptAsync={promptAsync}
-          />
-        )}
-        {(activeCategory?.mode === 'notes' || (activeCategory?.mode?.startsWith('plugin:') && (!pluginTypeFor(activeCategory.mode)?.layout || pluginTypeFor(activeCategory.mode)?.layout === 'default'))) && (
-          <NotesTree
-            key={activeCategory.id}
-            category={activeCategory}
-            categoryDir={categoryDir}
-            vaultPath={vaultPath}
-            activeView={activeView}
-            folderMeta={folderMeta}
-            saveFolderMeta={saveFolderMeta}
-            showExtensions={showExtensions}
-            onOpenNote={onOpenNote}
-            onOpenNotes={onOpenNotes}
-            confirmAsync={confirmAsync}
-            promptAsync={promptAsync}
-          />
-        )}
+      {activeCategory?.mode === 'journal' && (
+        <JournalTree
+        key={activeCategory.id}
+        category={activeCategory}
+        categoryDir={categoryDir}
+        activeView={activeView}
+        folderMeta={folderMeta}
+        saveFolderMeta={saveFolderMeta}
+        showExtensions={showExtensions}
+        onOpenDay={onOpenJournalDay}
+        onOpenMonth={onOpenJournalMonth}
+        onOpenToday={onOpenJournalToday}
+        onOpenTimeline={onOpenJournalTimeline}
+        onOpenNote={onOpenNote}
+        confirmAsync={confirmAsync}
+        promptAsync={promptAsync}
+        />
+      )}
+      {(activeCategory?.mode === 'entries' || (activeCategory?.mode?.startsWith('plugin:') && pluginTypeFor(activeCategory.mode)?.layout === 'entries')) && (
+        <EntriesTree
+        key={activeCategory.id}
+        category={activeCategory}
+        categoryDir={categoryDir}
+        vaultPath={vaultPath}
+        activeView={activeView}
+        onOpenNote={onOpenNote}
+        onOpenEntries={onOpenEntries}
+        confirmAsync={confirmAsync}
+        promptAsync={promptAsync}
+        />
+      )}
+      {(activeCategory?.mode === 'notes' || (activeCategory?.mode?.startsWith('plugin:') && (!pluginTypeFor(activeCategory.mode)?.layout || pluginTypeFor(activeCategory.mode)?.layout === 'default'))) && (
+        <NotesTree
+        key={activeCategory.id}
+        category={activeCategory}
+        categoryDir={categoryDir}
+        vaultPath={vaultPath}
+        activeView={activeView}
+        folderMeta={folderMeta}
+        saveFolderMeta={saveFolderMeta}
+        showExtensions={showExtensions}
+        onOpenNote={onOpenNote}
+        onOpenNotes={onOpenNotes}
+        confirmAsync={confirmAsync}
+        promptAsync={promptAsync}
+        />
+      )}
 
-        {/* --- CUSTOM PLUGIN SIDEBAR TARGET --- */}
-        {activeCategory?.mode?.startsWith('plugin:') && (
-          <div id="plugin-sidebar-target" className="h-full w-full" />
-        )}
+      {/* --- CUSTOM PLUGIN SIDEBAR TARGET --- */}
+      {activeCategory?.mode?.startsWith('plugin:') && (
+        <div id="plugin-sidebar-target" className="h-full w-full" />
+      )}
       </div>
-    </div>
-  );
+      </div>
+    );
 }
 
 // ── notes tree ───────────────────────────────────────────────────────────────
@@ -1157,27 +1157,27 @@ type FolderContents = {
 };
 
 type NotesCtx =
-  | { kind: 'note'; note: NoteEntry; x: number; y: number }
-  | { kind: 'folder'; folderPath: string; folderName: string; x: number; y: number }
-  | { kind: 'background'; folderPath: string; x: number; y: number }
-  | null;
+| { kind: 'note'; note: NoteEntry; x: number; y: number }
+| { kind: 'folder'; folderPath: string; folderName: string; x: number; y: number }
+| { kind: 'background'; folderPath: string; x: number; y: number }
+| null;
 
 type NotesIconPickerState =
-  | {
-      kind: 'folder';
-      folderKey: string;
-      label: string;
-      top: number;
-      left: number;
-    }
-  | {
-      kind: 'note';
-      notePath: string;
-      label: string;
-      top: number;
-      left: number;
-    }
-  | null;
+| {
+  kind: 'folder';
+  folderKey: string;
+  label: string;
+  top: number;
+  left: number;
+}
+| {
+  kind: 'note';
+  notePath: string;
+  label: string;
+  top: number;
+  left: number;
+}
+| null;
 
 function sortNotes(notes: NoteEntry[]): NoteEntry[] {
   return [...notes].sort((a, b) => a.title.localeCompare(b.title));
@@ -1242,7 +1242,7 @@ function NotesTree({
     scanAllVaultTags(vaultPath).then((list) => {
       if (!cancelled) setVaultTags(list);
     });
-    return () => { cancelled = true; };
+      return () => { cancelled = true; };
   }, [vaultPath]);
 
 
@@ -1361,12 +1361,12 @@ function NotesTree({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setIconPicker(null);
     };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
+      document.addEventListener('mousedown', onDown);
+      document.addEventListener('keydown', onKey);
+      return () => {
+        document.removeEventListener('mousedown', onDown);
+        document.removeEventListener('keydown', onKey);
+      };
   }, [iconPicker]);
 
   const expandFolder = (absPath: string) => {
@@ -1552,7 +1552,7 @@ function NotesTree({
       folderKey: key,
       label: folderName,
       top: Math.max(12, top),
-      left: Math.max(12, left),
+                  left: Math.max(12, left),
     });
     setCtx(null);
   };
@@ -1571,7 +1571,7 @@ function NotesTree({
       notePath: note.path,
       label: note.title,
       top: Math.max(12, top),
-      left: Math.max(12, left),
+                  left: Math.max(12, left),
     });
     setCtx(null);
   };
@@ -1593,152 +1593,152 @@ function NotesTree({
     if (emoji === '') setIconPicker(null);
   };
 
-  const handleDrop = async (folderPath: string) => {
-    justDroppedRef.current = true;
-    setDropTarget(null);
-    const dragged = dragNote;
-    setDragNote(null);
-    if (!dragged) {
-      justDroppedRef.current = false;
-      return;
-    }
-
-    const currentDir = parentDirOf(dragged.path);
-    if (currentDir === folderPath) {
-      justDroppedRef.current = false;
-      return;
-    }
-
-    const dest = await join(folderPath, dragged.fileName);
-    try {
-      if (await exists(dest)) {
-        const ok = await confirmAsync(`A note called "${dragged.fileName}" already exists there. Move the existing file to the trash and replace it?`);
-        if (!ok) {
-          justDroppedRef.current = false;
-          return;
-        }
-        try { await moveToTrash(dest); } catch (e) {
-          console.warn('[notes-tree] could not trash overwrite target:', e);
-        }
+    const handleDrop = async (folderPath: string) => {
+      justDroppedRef.current = true;
+      setDropTarget(null);
+      const dragged = dragNote;
+      setDragNote(null);
+      if (!dragged) {
+        justDroppedRef.current = false;
+        return;
       }
-      await fsRename(dragged.path, dest);
 
-      const updatedExpanded: Record<string, boolean> = { ...expandedRef.current };
-      const foldersToLoad: string[] = [];
-      if (folderPath !== rootPathRef.current) {
-        updatedExpanded[folderPath] = true;
-        foldersToLoad.push(folderPath);
-        let p = parentDirOf(folderPath);
-        while (p && p.length > (rootPathRef.current?.length ?? 0)) {
-          if (p !== rootPathRef.current) {
-            updatedExpanded[p] = true;
-            foldersToLoad.push(p);
+      const currentDir = parentDirOf(dragged.path);
+      if (currentDir === folderPath) {
+        justDroppedRef.current = false;
+        return;
+      }
+
+      const dest = await join(folderPath, dragged.fileName);
+      try {
+        if (await exists(dest)) {
+          const ok = await confirmAsync(`A note called "${dragged.fileName}" already exists there. Move the existing file to the trash and replace it?`);
+          if (!ok) {
+            justDroppedRef.current = false;
+            return;
           }
-          const nx = parentDirOf(p);
-          if (nx === p) break;
-          p = nx;
+          try { await moveToTrash(dest); } catch (e) {
+            console.warn('[notes-tree] could not trash overwrite target:', e);
+          }
         }
-      }
-      expandedRef.current = updatedExpanded;
-      setExpanded(updatedExpanded);
+        await fsRename(dragged.path, dest);
 
-      const loadedMap: Record<string, FolderContents> = {};
-      for (const p of foldersToLoad) {
-        try { loadedMap[p] = await loadFolder(p); } catch {}
-      }
+        const updatedExpanded: Record<string, boolean> = { ...expandedRef.current };
+        const foldersToLoad: string[] = [];
+        if (folderPath !== rootPathRef.current) {
+          updatedExpanded[folderPath] = true;
+          foldersToLoad.push(folderPath);
+          let p = parentDirOf(folderPath);
+          while (p && p.length > (rootPathRef.current?.length ?? 0)) {
+            if (p !== rootPathRef.current) {
+              updatedExpanded[p] = true;
+              foldersToLoad.push(p);
+            }
+            const nx = parentDirOf(p);
+            if (nx === p) break;
+            p = nx;
+          }
+        }
+        expandedRef.current = updatedExpanded;
+        setExpanded(updatedExpanded);
 
-      const destContents = loadedMap[folderPath] ?? { folders: [], notes: [] };
-      const alreadyThere = destContents.notes.some((n) => n.fileName === dragged.fileName);
-      const destNotes = alreadyThere
+        const loadedMap: Record<string, FolderContents> = {};
+        for (const p of foldersToLoad) {
+          try { loadedMap[p] = await loadFolder(p); } catch {}
+        }
+
+        const destContents = loadedMap[folderPath] ?? { folders: [], notes: [] };
+        const alreadyThere = destContents.notes.some((n) => n.fileName === dragged.fileName);
+        const destNotes = alreadyThere
         ? destContents.notes
         : sortNotes([
-            ...destContents.notes,
-            {
-              fileName: dragged.fileName,
-              path: dest,
-              title: dragged.title,
-              icon: dragged.icon,
-              color: dragged.color,
-            },
-          ]);
-      loadedMap[folderPath] = { folders: destContents.folders, notes: destNotes };
-
-      setChildren((prev) => {
-        const next: Record<string, FolderContents> = { ...prev };
-        for (const [k, v] of Object.entries(loadedMap)) {
-          next[k] = v;
-        }
-        if (currentDir && next[currentDir]) {
-          next[currentDir] = {
-            folders: next[currentDir].folders,
-            notes: next[currentDir].notes.filter((n) => n.fileName !== dragged.fileName),
-          };
-        }
-        return next;
-      });
-
-      if (currentDir === rootPathRef.current) {
-        setRoot((prev) =>
-          prev
-            ? { ...prev, notes: prev.notes.filter((n) => n.fileName !== dragged.fileName) }
-            : prev
-        );
-      }
-
-      const extras: string[] = [];
-      if (folderPath !== rootPathRef.current) extras.push(folderPath);
-      if (currentDir && currentDir !== rootPathRef.current) extras.push(currentDir);
-      await reload(extras);
-
-      setChildren((prev) => {
-        const cached = prev[folderPath];
-        if (!cached) return prev;
-        if (cached.notes.some((n) => n.fileName === dragged.fileName)) return prev;
-        return {
-          ...prev,
-          [folderPath]: {
-            folders: cached.folders,
-            notes: sortNotes([
-              ...cached.notes,
-              {
-                fileName: dragged.fileName,
-                path: dest,
-                title: dragged.title,
-                icon: dragged.icon,
-                color: dragged.color,
-              },
-            ]),
+          ...destContents.notes,
+          {
+            fileName: dragged.fileName,
+            path: dest,
+            title: dragged.title,
+            icon: dragged.icon,
+            color: dragged.color,
           },
-        };
-      });
+        ]);
+        loadedMap[folderPath] = { folders: destContents.folders, notes: destNotes };
 
-      window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: folderPath } }));
-      window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: currentDir } }));
-    } catch (e) {
-      console.error('[notes-tree] move failed:', e);
-    } finally {
-      setTimeout(() => { justDroppedRef.current = false; }, 0);
-    }
-  };
+        setChildren((prev) => {
+          const next: Record<string, FolderContents> = { ...prev };
+          for (const [k, v] of Object.entries(loadedMap)) {
+            next[k] = v;
+          }
+          if (currentDir && next[currentDir]) {
+            next[currentDir] = {
+              folders: next[currentDir].folders,
+              notes: next[currentDir].notes.filter((n) => n.fileName !== dragged.fileName),
+            };
+          }
+          return next;
+        });
 
-  const isActive = (note: NoteEntry) => {
-    if (activeView?.kind !== 'note') return false;
-    const a = (activeView.path || '').replace(/\\/g, '/');
-    const b = note.path.replace(/\\/g, '/');
-    return a === b;
-  };
+        if (currentDir === rootPathRef.current) {
+          setRoot((prev) =>
+          prev
+          ? { ...prev, notes: prev.notes.filter((n) => n.fileName !== dragged.fileName) }
+          : prev
+          );
+        }
 
-  const renderNote = (note: NoteEntry, depth: number) => {
-    const active = isActive(note);
-    const { ext } = splitFilename(note.fileName);
-    const colorText =
+        const extras: string[] = [];
+        if (folderPath !== rootPathRef.current) extras.push(folderPath);
+        if (currentDir && currentDir !== rootPathRef.current) extras.push(currentDir);
+        await reload(extras);
+
+        setChildren((prev) => {
+          const cached = prev[folderPath];
+          if (!cached) return prev;
+          if (cached.notes.some((n) => n.fileName === dragged.fileName)) return prev;
+          return {
+            ...prev,
+            [folderPath]: {
+              folders: cached.folders,
+              notes: sortNotes([
+                ...cached.notes,
+                {
+                  fileName: dragged.fileName,
+                  path: dest,
+                  title: dragged.title,
+                  icon: dragged.icon,
+                  color: dragged.color,
+                },
+              ]),
+            },
+          };
+        });
+
+        window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: folderPath } }));
+        window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: currentDir } }));
+      } catch (e) {
+        console.error('[notes-tree] move failed:', e);
+      } finally {
+        setTimeout(() => { justDroppedRef.current = false; }, 0);
+      }
+    };
+
+    const isActive = (note: NoteEntry) => {
+      if (activeView?.kind !== 'note') return false;
+      const a = (activeView.path || '').replace(/\\/g, '/');
+      const b = note.path.replace(/\\/g, '/');
+      return a === b;
+    };
+
+    const renderNote = (note: NoteEntry, depth: number) => {
+      const active = isActive(note);
+      const { ext } = splitFilename(note.fileName);
+      const colorText =
       note.color && note.color !== 'default'
-        ? FOLDER_COLORS[note.color]?.text || ''
-        : '';
-    const rainbow = isRainbowColor(note.color);
-    const isDragging = dragNote?.path === note.path;
-    return (
-      <div
+      ? FOLDER_COLORS[note.color]?.text || ''
+      : '';
+      const rainbow = isRainbowColor(note.color);
+      const isDragging = dragNote?.path === note.path;
+      return (
+        <div
         key={note.path}
         draggable
         onDragStart={(e) => {
@@ -1761,101 +1761,101 @@ function NotesTree({
         } ${isDragging ? 'opacity-40' : ''}`}
         style={{
           color: rainbow
-            ? undefined
-            : active
-              ? colorText || 'var(--c-text-strong)'
-              : colorText || undefined,
+          ? undefined
+          : active
+          ? colorText || 'var(--c-text-strong)'
+          : colorText || undefined,
           paddingLeft: `${8 + depth * 12 + 14}px`,
         }}
         title={note.fileName}
-      >
+        >
         <span className="flex-shrink-0 text-sm leading-none">{note.icon || '📄'}</span>
         <span className={`truncate flex-1 ${rainbow ? 'folder-rainbow-text' : ''}`}>
-          {note.title}
+        {note.title}
         </span>
         {showExtensions && ext && (
           <span className="flex-shrink-0 text-[9px] uppercase tracking-wider leading-none px-1 py-0.5 rounded border border-[#30363d] bg-[#1a1e21] text-gray-500">
-            {ext}
+          {ext}
           </span>
         )}
-      </div>
-    );
-  };
+        </div>
+      );
+    };
 
-  const renderFolder = (folderPath: string, folderName: string, depth: number) => {
-    const isOpen = !!expanded[folderPath];
-    const contents = children[folderPath];
-    const isDrop = dropTarget === folderPath;
-    const isDraggingAny = !!dragNote;
-    const fKey = folderKeyFor(folderPath);
-    const customIcon = folderMeta[fKey]?.icon;
+    const renderFolder = (folderPath: string, folderName: string, depth: number) => {
+      const isOpen = !!expanded[folderPath];
+      const contents = children[folderPath];
+      const isDrop = dropTarget === folderPath;
+      const isDraggingAny = !!dragNote;
+      const fKey = folderKeyFor(folderPath);
+      const customIcon = folderMeta[fKey]?.icon;
 
-    return (
-      <div key={folderPath}>
+      return (
+        <div key={folderPath}>
         <div
-          onClick={() => toggleFolder(folderPath)}
-          onDragEnter={(e) => {
-            if (!dragNote) return;
-            e.preventDefault();
-            e.stopPropagation();
-            setDropTarget(folderPath);
-          }}
-          onDragOver={(e) => {
-            if (!dragNote) return;
-            e.preventDefault();
-            e.stopPropagation();
-            e.dataTransfer.dropEffect = 'move';
-            if (dropTarget !== folderPath) setDropTarget(folderPath);
-          }}
-          onDragLeave={(e) => {
-            const related = e.relatedTarget as Node | null;
-            if (related && (e.currentTarget as Node).contains(related)) return;
-            if (dropTarget === folderPath) setDropTarget(null);
-          }}
-          onDrop={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            handleDrop(folderPath);
-          }}
-          onContextMenu={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setCtx({ kind: 'folder', folderPath, folderName, x: e.clientX, y: e.clientY });
-          }}
-          className={`py-1.5 pr-2 rounded cursor-pointer text-sm flex items-center space-x-1.5 transition-colors ${
-            isDrop
-              ? 'bg-blue-500/30 ring-2 ring-blue-400 shadow-[0_0_12px_rgba(96,165,250,0.5)]'
-              : isDraggingAny
-                ? 'ring-1 ring-blue-500/30 hover:bg-[#1e2327]'
-                : 'hover:bg-[#1e2327]'
-          }`}
-          style={{ paddingLeft: `${8 + depth * 12}px` }}
+        onClick={() => toggleFolder(folderPath)}
+        onDragEnter={(e) => {
+          if (!dragNote) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setDropTarget(folderPath);
+        }}
+        onDragOver={(e) => {
+          if (!dragNote) return;
+          e.preventDefault();
+          e.stopPropagation();
+          e.dataTransfer.dropEffect = 'move';
+          if (dropTarget !== folderPath) setDropTarget(folderPath);
+        }}
+        onDragLeave={(e) => {
+          const related = e.relatedTarget as Node | null;
+          if (related && (e.currentTarget as Node).contains(related)) return;
+          if (dropTarget === folderPath) setDropTarget(null);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          handleDrop(folderPath);
+        }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setCtx({ kind: 'folder', folderPath, folderName, x: e.clientX, y: e.clientY });
+        }}
+        className={`py-1.5 pr-2 rounded cursor-pointer text-sm flex items-center space-x-1.5 transition-colors ${
+          isDrop
+          ? 'bg-blue-500/30 ring-2 ring-blue-400 shadow-[0_0_12px_rgba(96,165,250,0.5)]'
+          : isDraggingAny
+          ? 'ring-1 ring-blue-500/30 hover:bg-[#1e2327]'
+          : 'hover:bg-[#1e2327]'
+        }`}
+        style={{ paddingLeft: `${8 + depth * 12}px` }}
         >
-          {isOpen
-            ? <ChevronDown size={11} className="text-gray-500 flex-shrink-0" />
-            : <ChevronRight size={11} className="text-gray-500 flex-shrink-0" />}
+        {isOpen
+          ? <ChevronDown size={11} className="text-gray-500 flex-shrink-0" />
+          : <ChevronRight size={11} className="text-gray-500 flex-shrink-0" />}
           {customIcon ? (
             <span className="flex-shrink-0 text-sm leading-none">{customIcon}</span>
           ) : isOpen
-            ? <FolderOpen size={13} className={isDrop ? 'text-blue-300 flex-shrink-0' : 'text-amber-400 flex-shrink-0'} />
-            : <Folder size={13} className={isDrop ? 'text-blue-300 flex-shrink-0' : 'text-amber-400/70 flex-shrink-0'} />}
+          ? <FolderOpen size={13} className={isDrop ? 'text-blue-300 flex-shrink-0' : 'text-amber-400 flex-shrink-0'} />
+          : <Folder size={13} className={isDrop ? 'text-blue-300 flex-shrink-0' : 'text-amber-400/70 flex-shrink-0'} />}
           <span className={`truncate flex-1 ${isDrop ? 'text-blue-100 font-medium' : 'text-gray-200'}`}>
-            {folderName}
+          {folderName}
           </span>
           {contents && !isDrop && (
             <span className="text-[10px] text-gray-600 flex-shrink-0">
-              {contents.folders.length + contents.notes.length}
+            {contents.folders.length + contents.notes.length}
             </span>
           )}
           {isDrop && (
             <span className="text-[10px] text-blue-200 flex-shrink-0 font-medium">
-              Drop here
+            Drop here
             </span>
           )}
-        </div>
+          </div>
 
-        {isOpen && contents && (
-          <div>
+          {isOpen && contents && (
+            <div>
             {contents.folders.map((f) => {
               const childPath = `${folderPath}/${f}`.replace(/\/+/g, '/');
               return renderFolder(childPath, f, depth + 1);
@@ -1863,20 +1863,20 @@ function NotesTree({
             {contents.notes.map((n) => renderNote(n, depth + 1))}
             {contents.folders.length === 0 && contents.notes.length === 0 && (
               <div
-                className="py-1 text-xs text-gray-600 italic"
-                style={{ paddingLeft: `${8 + (depth + 1) * 12 + 14}px` }}
+              className="py-1 text-xs text-gray-600 italic"
+              style={{ paddingLeft: `${8 + (depth + 1) * 12 + 14}px` }}
               >
-                Empty folder
+              Empty folder
               </div>
             )}
+            </div>
+          )}
           </div>
-        )}
-      </div>
-    );
-  };
+      );
+    };
 
-  return (
-    <div
+    return (
+      <div
       className="p-2 min-h-full"
       onContextMenu={(e) => {
         if (!rootPath) return;
@@ -1898,250 +1898,250 @@ function NotesTree({
         e.preventDefault();
         handleDrop(rootPath);
       }}
-    >
+      >
       {tagPickerNote && (
         <TagPickerModal
-          noteTitle={tagPickerNote.title}
-          initialTags={tagPickerNote.tags}
-          allTags={vaultTags}
-          onCommit={commitNoteTags}
-          onClose={() => setTagPickerNote(null)}
+        noteTitle={tagPickerNote.title}
+        initialTags={tagPickerNote.tags}
+        allTags={vaultTags}
+        onCommit={commitNoteTags}
+        onClose={() => setTagPickerNote(null)}
         />
       )}
 
       {ctx && (
         <div
-          data-menu className="fixed z-50 bg-[var(--c-bg-panel,#1e2327)] bg-opacity-100 backdrop-blur-none border border-[var(--c-border,#2a3136)] rounded shadow-xl py-1 w-60"
-          ref={(el) => flipIntoView(el, ctx.y)} style={{ top: ctx.y, left: ctx.x }}
-          onClick={(e) => e.stopPropagation()}
+        data-menu className="fixed z-50 bg-[var(--c-bg-panel,#1e2327)] bg-opacity-100 backdrop-blur-none border border-[var(--c-border,#2a3136)] rounded shadow-xl py-1 w-60"
+        ref={(el) => flipIntoView(el, ctx.y)} style={{ top: ctx.y, left: ctx.x }}
+        onClick={(e) => e.stopPropagation()}
         >
-          {ctx.kind === 'background' && (
-            <>
-              <button
-                onClick={() => { const p = ctx.folderPath; setCtx(null); createFolder(p); }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
-              >
-                <FolderPlus size={13} /> <span>New folder</span>
-              </button>
-              <button
-                onClick={() => { const p = ctx.folderPath; setCtx(null); createNote(p); }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-t border-[#2a3136]"
-              >
-                <Plus size={13} /> <span>New note</span>
-              </button>
-            </>
-          )}
+        {ctx.kind === 'background' && (
+          <>
+          <button
+          onClick={() => { const p = ctx.folderPath; setCtx(null); createFolder(p); }}
+          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
+          >
+          <FolderPlus size={13} /> <span>New folder</span>
+          </button>
+          <button
+          onClick={() => { const p = ctx.folderPath; setCtx(null); createNote(p); }}
+          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-t border-[#2a3136]"
+          >
+          <Plus size={13} /> <span>New note</span>
+          </button>
+          </>
+        )}
 
-          {ctx.kind === 'folder' && (
-            <>
-              <button
-                onClick={() => { const p = ctx.folderPath; setCtx(null); createNote(p); }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
-              >
-                <Plus size={13} /> <span>New note inside</span>
-              </button>
-              <button
-                onClick={() => { const p = ctx.folderPath; setCtx(null); createFolder(p); }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
-              >
-                <FolderPlus size={13} /> <span>New folder</span>
-              </button>
-              <button
-                onClick={() => {
-                  const p = ctx.folderPath;
-                  const n = ctx.folderName;
-                  const x = ctx.x;
-                  const y = ctx.y;
-                  openFolderIconPicker(p, n, x, y);
-                }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
-              >
-                <Smile size={13} /> <span>Change icon</span>
-              </button>
-              <button
-                onClick={() => { const p = ctx.folderPath; const n = ctx.folderName; setCtx(null); renameFolder(p, n); }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
-              >
-                <Pencil size={13} /> <span>Rename folder</span>
-              </button>
-              <button
-                onClick={async () => { const p = ctx.folderPath; const n = ctx.folderName; setCtx(null); await runExport(await collectSelah(p), n, confirmAsync); }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
-              >
-                <Download size={13} /> <span>Export folder…</span>
-              </button>
-              <button
-                onClick={() => { const p = ctx.folderPath; const n = ctx.folderName; setCtx(null); deleteFolder(p, n); }}
-                className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2 border-t border-[#2a3136]"
-              >
-                <Trash2 size={13} /> <span>Move folder to trash</span>
-              </button>
-            </>
-          )}
+        {ctx.kind === 'folder' && (
+          <>
+          <button
+          onClick={() => { const p = ctx.folderPath; setCtx(null); createNote(p); }}
+          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
+          >
+          <Plus size={13} /> <span>New note inside</span>
+          </button>
+          <button
+          onClick={() => { const p = ctx.folderPath; setCtx(null); createFolder(p); }}
+          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
+          >
+          <FolderPlus size={13} /> <span>New folder</span>
+          </button>
+          <button
+          onClick={() => {
+            const p = ctx.folderPath;
+            const n = ctx.folderName;
+            const x = ctx.x;
+            const y = ctx.y;
+            openFolderIconPicker(p, n, x, y);
+          }}
+          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
+          >
+          <Smile size={13} /> <span>Change icon</span>
+          </button>
+          <button
+          onClick={() => { const p = ctx.folderPath; const n = ctx.folderName; setCtx(null); renameFolder(p, n); }}
+          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
+          >
+          <Pencil size={13} /> <span>Rename folder</span>
+          </button>
+          <button
+          onClick={async () => { const p = ctx.folderPath; const n = ctx.folderName; setCtx(null); await runExport(await collectSelah(p), n, confirmAsync); }}
+          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
+          >
+          <Download size={13} /> <span>Export folder…</span>
+          </button>
+          <button
+          onClick={() => { const p = ctx.folderPath; const n = ctx.folderName; setCtx(null); deleteFolder(p, n); }}
+          className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2 border-t border-[#2a3136]"
+          >
+          <Trash2 size={13} /> <span>Move folder to trash</span>
+          </button>
+          </>
+        )}
 
-          {ctx.kind === 'note' && (
-            <>
-              <button
-                onClick={() => { const n = ctx.note; setCtx(null); onOpenNote(category, { path: n.path, name: n.fileName }); }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
-              >
-                <FileText size={13} /> <span>Open</span>
-              </button>
-              <button onClick={() => { const n = ctx.note; setCtx(null); renameNote(n); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2">
-                <Pencil size={13} /> <span>Rename</span>
-              </button>
-              <button
-                onClick={() => {
-                  const n = ctx.note;
-                  const x = ctx.x;
-                  const y = ctx.y;
-                  openNoteIconPicker(n, x, y);
-                }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
-              >
-                <Smile size={13} /> <span>Change icon</span>
-              </button>
-              <button onClick={() => { const n = ctx.note; void openNoteTagPicker(n); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
-                <Tag size={13} /> <span>Edit tags…</span>
-              </button>
-              <button
-                onClick={() => { const p = parentDirOf(ctx.note.path); setCtx(null); createFolder(p); }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
-              >
-                <FolderPlus size={13} /> <span>New folder here</span>
-              </button>
-              <button
-                onClick={() => { const p = parentDirOf(ctx.note.path); setCtx(null); createNote(p); }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
-              >
-                <Plus size={13} /> <span>New note here</span>
-              </button>
-              <button
-                onClick={() => {
-                  window.dispatchEvent(new CustomEvent('export-note-request', { detail: { path: ctx.note.path } }));
-                  setCtx(null);
-                }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
-              >
-                <FileText size={13} /> <span>Export note…</span>
-              </button>
-              <button onClick={async () => { const n = ctx.note; setCtx(null); await runExport([n.path], n.title, confirmAsync); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
-                <Download size={13} /> <span>Export note…</span>
-              </button>
-              <button onClick={() => { const n = ctx.note; setCtx(null); deleteNote(n); }} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2">
-                <Trash2 size={13} /> <span>Move to trash</span>
-              </button>
-            </>
-          )}
+        {ctx.kind === 'note' && (
+          <>
+          <button
+          onClick={() => { const n = ctx.note; setCtx(null); onOpenNote(category, { path: n.path, name: n.fileName }); }}
+          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
+          >
+          <FileText size={13} /> <span>Open</span>
+          </button>
+          <button onClick={() => { const n = ctx.note; setCtx(null); renameNote(n); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2">
+          <Pencil size={13} /> <span>Rename</span>
+          </button>
+          <button
+          onClick={() => {
+            const n = ctx.note;
+            const x = ctx.x;
+            const y = ctx.y;
+            openNoteIconPicker(n, x, y);
+          }}
+          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
+          >
+          <Smile size={13} /> <span>Change icon</span>
+          </button>
+          <button onClick={() => { const n = ctx.note; void openNoteTagPicker(n); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
+          <Tag size={13} /> <span>Edit tags…</span>
+          </button>
+          <button
+          onClick={() => { const p = parentDirOf(ctx.note.path); setCtx(null); createFolder(p); }}
+          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
+          >
+          <FolderPlus size={13} /> <span>New folder here</span>
+          </button>
+          <button
+          onClick={() => { const p = parentDirOf(ctx.note.path); setCtx(null); createNote(p); }}
+          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
+          >
+          <Plus size={13} /> <span>New note here</span>
+          </button>
+          <button
+          onClick={() => {
+            window.dispatchEvent(new CustomEvent('export-note-request', { detail: { path: ctx.note.path } }));
+            setCtx(null);
+          }}
+          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
+          >
+          <FileText size={13} /> <span>Export note…</span>
+          </button>
+          <button onClick={async () => { const n = ctx.note; setCtx(null); await runExport([n.path], n.title, confirmAsync); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
+          <Download size={13} /> <span>Export note…</span>
+          </button>
+          <button onClick={() => { const n = ctx.note; setCtx(null); deleteNote(n); }} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2">
+          <Trash2 size={13} /> <span>Move to trash</span>
+          </button>
+          </>
+        )}
         </div>
       )}
 
       {iconPicker && createPortal(
         <div
-          ref={iconPickerRef}
-          className="fixed z-[100] bg-[#1e2327] border border-[#2a3136] rounded-lg shadow-2xl overflow-hidden"
-          style={{ top: iconPicker.top, left: iconPicker.left }}
+        ref={iconPickerRef}
+        className="fixed z-[100] bg-[#1e2327] border border-[#2a3136] rounded-lg shadow-2xl overflow-hidden"
+        style={{ top: iconPicker.top, left: iconPicker.left }}
         >
-          <div className="flex items-center justify-between px-3 py-2 border-b border-[#2a3136]">
-            <span className="text-xs text-gray-400 truncate">
-              Icon for <span className="text-gray-200">{iconPicker.label}</span>
-            </span>
-            <button
-              onClick={() => setIconPicker(null)}
-              className="text-gray-500 hover:text-gray-300 p-0.5"
-            >
-              <X size={12} />
-            </button>
-          </div>
-          <EmojiPicker
-            theme={Theme.DARK}
-            emojiStyle={EmojiStyle.NATIVE}
-            onEmojiClick={(d) => applyIcon(d.emoji)}
-            width={320}
-            height={360}
-            previewConfig={{ showPreview: false }}
-          />
-          <button
-            onClick={() => applyIcon('')}
-            className="w-full text-left text-xs text-gray-500 hover:text-red-400 hover:bg-[#2a3136] px-3 py-2 border-t border-[#2a3136]"
-          >
-            Remove icon
-          </button>
+        <div className="flex items-center justify-between px-3 py-2 border-b border-[#2a3136]">
+        <span className="text-xs text-gray-400 truncate">
+        Icon for <span className="text-gray-200">{iconPicker.label}</span>
+        </span>
+        <button
+        onClick={() => setIconPicker(null)}
+        className="text-gray-500 hover:text-gray-300 p-0.5"
+        >
+        <X size={12} />
+        </button>
+        </div>
+        <EmojiPicker
+        theme={Theme.DARK}
+        emojiStyle={EmojiStyle.NATIVE}
+        onEmojiClick={(d) => applyIcon(d.emoji)}
+        width={320}
+        height={360}
+        previewConfig={{ showPreview: false }}
+        />
+        <button
+        onClick={() => applyIcon('')}
+        className="w-full text-left text-xs text-gray-500 hover:text-red-400 hover:bg-[#2a3136] px-3 py-2 border-t border-[#2a3136]"
+        >
+        Remove icon
+        </button>
         </div>,
         document.body
       )}
 
       <div className="flex items-center justify-between px-1 py-1 mb-1 gap-1">
+      <button
+      onClick={() => onOpenNotes(category)}
+      className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs whitespace-nowrap transition-colors ${
+        activeView?.kind === 'notes'
+        ? 'bg-[#1e2327] text-gray-100'
+        : 'text-gray-400 hover:text-gray-100 hover:bg-[#1e2327]'
+      }`}
+      title="All Notes overview"
+      >
+      <FileText size={12} />
+      <span>All Notes</span>
+      </button>
+      <div className="flex items-center gap-0.5 flex-shrink-0">
+      {rootPath && (
         <button
-          onClick={() => onOpenNotes(category)}
-          className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs whitespace-nowrap transition-colors ${
-            activeView?.kind === 'notes'
-              ? 'bg-[#1e2327] text-gray-100'
-              : 'text-gray-400 hover:text-gray-100 hover:bg-[#1e2327]'
-          }`}
-          title="All Notes overview"
+        onClick={() => createFolder(rootPath)}
+        className="p-1.5 rounded text-gray-400 hover:text-gray-100 hover:bg-[#1e2327] transition-colors"
+        title="New folder"
         >
-          <FileText size={12} />
-          <span>All Notes</span>
+        <FolderPlus size={14} />
         </button>
-        <div className="flex items-center gap-0.5 flex-shrink-0">
-          {rootPath && (
-            <button
-              onClick={() => createFolder(rootPath)}
-              className="p-1.5 rounded text-gray-400 hover:text-gray-100 hover:bg-[#1e2327] transition-colors"
-              title="New folder"
-            >
-              <FolderPlus size={14} />
-            </button>
-          )}
-          {rootPath && (
-            <button
-              onClick={() => createNote(rootPath)}
-              className="p-1.5 rounded text-gray-400 hover:text-gray-100 hover:bg-[#1e2327] transition-colors"
-              title="New note"
-            >
-              <Plus size={14} />
-            </button>
-          )}
-        </div>
+      )}
+      {rootPath && (
+        <button
+        onClick={() => createNote(rootPath)}
+        className="p-1.5 rounded text-gray-400 hover:text-gray-100 hover:bg-[#1e2327] transition-colors"
+        title="New note"
+        >
+        <Plus size={14} />
+        </button>
+      )}
+      </div>
       </div>
 
       {root === null && <div className="px-3 py-2 text-xs text-gray-600">Loading…</div>}
 
       {root && root.folders.length === 0 && root.notes.length === 0 && (
         <div className="px-3 py-6 text-center">
-          <p className="text-xs text-gray-600 mb-3">No notes yet.</p>
-          <div className="flex items-center justify-center gap-2">
-            <button
-              onClick={() => createFolder(rootPath!)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[#1e2327] hover:bg-[#2a3136] border border-[#30363d] rounded text-gray-200 whitespace-nowrap"
-            >
-              <FolderPlus size={12} /> <span>Folder</span>
-            </button>
-            <button
-              onClick={() => createNote(rootPath!)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 text-white rounded whitespace-nowrap"
-            >
-              <Plus size={12} /> <span>Note</span>
-            </button>
-          </div>
-          <p className="text-[10px] text-gray-600 mt-3">
-            Or right-click anywhere in this panel.
-          </p>
+        <p className="text-xs text-gray-600 mb-3">No notes yet.</p>
+        <div className="flex items-center justify-center gap-2">
+        <button
+        onClick={() => createFolder(rootPath!)}
+        className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[#1e2327] hover:bg-[#2a3136] border border-[#30363d] rounded text-gray-200 whitespace-nowrap"
+        >
+        <FolderPlus size={12} /> <span>Folder</span>
+        </button>
+        <button
+        onClick={() => createNote(rootPath!)}
+        className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 text-white rounded whitespace-nowrap"
+        >
+        <Plus size={12} /> <span>Note</span>
+        </button>
+        </div>
+        <p className="text-[10px] text-gray-600 mt-3">
+        Or right-click anywhere in this panel.
+        </p>
         </div>
       )}
 
       {root && (root.folders.length > 0 || root.notes.length > 0) && (
         <>
-          {root.folders.map((f) => {
-            const childPath = `${rootPath}/${f}`.replace(/\/+/g, '/');
-            return renderFolder(childPath, f, 0);
-          })}
-          {root.notes.map((n) => renderNote(n, 0))}
+        {root.folders.map((f) => {
+          const childPath = `${rootPath}/${f}`.replace(/\/+/g, '/');
+          return renderFolder(childPath, f, 0);
+        })}
+        {root.notes.map((n) => renderNote(n, 0))}
         </>
       )}
-    </div>
-  );
+      </div>
+    );
 }
 
 // ── journal tree ─────────────────────────────────────────────────────────────
@@ -2149,12 +2149,12 @@ function NotesTree({
 type Day = { day: number; file: string; icon: string; color: string };
 
 type Ctx =
-  | { kind: 'day'; year: string; month: string; day: number; file: string; x: number; y: number }
-  | { kind: 'month'; year: string; month: string; x: number; y: number }
-  | { kind: 'year'; year: string; x: number; y: number }
-  | { kind: 'yearNote'; year: string; x: number; y: number }
-  | { kind: 'background'; x: number; y: number }
-  | null;
+| { kind: 'day'; year: string; month: string; day: number; file: string; x: number; y: number }
+| { kind: 'month'; year: string; month: string; x: number; y: number }
+| { kind: 'year'; year: string; x: number; y: number }
+| { kind: 'yearNote'; year: string; x: number; y: number }
+| { kind: 'background'; x: number; y: number }
+| null;
 
 type PickerState = {
   kind: 'icon' | 'color';
@@ -2227,7 +2227,7 @@ function JournalTree({
   }, [picker]);
 
   const monthLabel = (m: string) =>
-    new Date(2000, Number(m) - 1, 1).toLocaleString('default', { month: 'long' });
+  new Date(2000, Number(m) - 1, 1).toLocaleString('default', { month: 'long' });
 
   const yearKey = (y: string) => makeFolderKey(category.id, y);
   const monthKey = (y: string, m: string) => makeFolderKey(category.id, y, m);
@@ -2335,9 +2335,9 @@ function JournalTree({
       }
 
       const rel =
-        normalizedChanged === normalizedCatDir
-          ? ''
-          : normalizedChanged.slice(normalizedCatDir.length + 1);
+      normalizedChanged === normalizedCatDir
+      ? ''
+      : normalizedChanged.slice(normalizedCatDir.length + 1);
       const parts = rel.split('/').filter(Boolean);
 
       // Always refresh the years list so newly imported years appear immediately
@@ -2359,7 +2359,7 @@ function JournalTree({
       let yNote: { icon: string; color: string } | null = null;
       for (const p of [
         await join(catDir, year, `_${year}-Year.selah`),
-        await join(catDir, year, `_${year}-Year.md`),
+           await join(catDir, year, `_${year}-Year.md`),
       ]) {
         try {
           if (await exists(p)) {
@@ -2432,8 +2432,8 @@ function JournalTree({
       if (dirName && detail.dir && !String(detail.dir).endsWith(dirName)) return;
       setCurrentDate(
         detail.mode === "month" || detail.mode === "year"
-          ? { year: detail.year, month: detail.month, day: 0 }
-          : { year: detail.year, month: detail.month, day: detail.day }
+        ? { year: detail.year, month: detail.month, day: 0 }
+        : { year: detail.year, month: detail.month, day: detail.day }
       );
       const yearStr = String(detail.year);
       const monthStr = pad(detail.month);
@@ -2529,7 +2529,7 @@ function JournalTree({
     // gray instead of inheriting the theme's text color. Normalize it to
     // an empty string; writeNoteMeta already strips empty values.
     const cleanValue =
-      picker.kind === 'color' && value === 'default' ? '' : value;
+    picker.kind === 'color' && value === 'default' ? '' : value;
     if (picker.folderKey) {
       await saveFolderMeta({
         [picker.folderKey]: { ...(folderMeta[picker.folderKey] || {}), [picker.kind]: cleanValue },
@@ -2542,490 +2542,490 @@ function JournalTree({
     if (picker.kind === 'icon') setPicker(null);
   };
 
-  const clearFolderMeta = async (key: string) => { await saveFolderMeta({ [key]: {} }); };
+    const clearFolderMeta = async (key: string) => { await saveFolderMeta({ [key]: {} }); };
 
-  const createFolder = async () => {
-    const input = await promptAsync('Name this folder (e.g. 2024):');
-    if (!input) return;
-    const safe = input.trim().replace(/[\\/:*?"<>|]/g, '-');
-    if (!safe) return;
-    const dir = await categoryDir(category);
-    const target = await join(dir, safe);
-    await ensureFolder(target, `year folder "${safe}"`);
-    const ys = await readYears();
-    setYears(ys);
-    if (/^\d{4}$/.test(safe)) {
-      setExpandedYears((p) => ({ ...p, [safe]: true }));
-      setMonths((p) => ({ ...p, [safe]: [] }));
-    }
-    window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: dir } }));
-  };
-
-  const createMonth = async (year: string) => {
-    const input = await promptAsync(`Month for ${year} (1-12 or name):`);
-    if (!input) return;
-    const trimmed = input.trim();
-    const names = ['january','february','march','april','may','june','july','august','september','october','november','december'];
-    let num: number | null = null;
-    if (/^\d{1,2}$/.test(trimmed)) { const n = Number(trimmed); if (n >= 1 && n <= 12) num = n; }
-    if (num === null) {
-      const lower = trimmed.toLowerCase();
-      const idx = names.findIndex((n) => n === lower || n.startsWith(lower));
-      if (idx !== -1 && lower.length >= 3) num = idx + 1;
-    }
-    if (num === null) { await confirmAsync('Could not parse that month.'); return; }
-    const mm = pad(num);
-    const dir = await categoryDir(category);
-    const target = await join(dir, year, mm);
-    await ensureFolder(target, `month folder "${mm}"`);
-    const ms = await readMonths(year);
-    setMonths((p) => ({ ...p, [year]: ms }));
-    setExpandedYears((p) => ({ ...p, [year]: true }));
-    setExpandedMonths((p) => ({ ...p, [`${year}/${mm}`]: true }));
-    setDays((p) => ({ ...p, [`${year}/${mm}`]: [] }));
-    window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: await join(dir, year) } }));
-  };
-
-  const createDayEntry = async (year: string, month: string) => {
-    const y = Number(year);
-    const m = Number(month);
-    const input = await promptAsync(`Day number in ${monthLabel(month)} ${year}:`);
-    if (!input) return;
-    const dayNum = Number(input.trim());
-    if (!Number.isInteger(dayNum) || dayNum < 1 || dayNum > 31) { await confirmAsync('Invalid day.'); return; }
-    const maxDay = new Date(y, m, 0).getDate();
-    if (dayNum > maxDay) { await confirmAsync(`Max is ${maxDay}.`); return; }
-    const fileName = `${formatDayName(y, m, dayNum)}.selah`;
-    const dir = await categoryDir(category);
-    const monthPath = await join(dir, year, month);
-    await ensureFolder(monthPath, 'month');
-    const filePath = await join(monthPath, fileName);
-    try {
-      if (await exists(filePath)) {
-        const ok = await confirmAsync(`Entry already exists. Open it?`);
-        if (ok) onOpenDay(category, y, m, dayNum);
-        return;
+    const createFolder = async () => {
+      const input = await promptAsync('Name this folder (e.g. 2024):');
+      if (!input) return;
+      const safe = input.trim().replace(/[\\/:*?"<>|]/g, '-');
+      if (!safe) return;
+      const dir = await categoryDir(category);
+      const target = await join(dir, safe);
+      await ensureFolder(target, `year folder "${safe}"`);
+      const ys = await readYears();
+      setYears(ys);
+      if (/^\d{4}$/.test(safe)) {
+        setExpandedYears((p) => ({ ...p, [safe]: true }));
+        setMonths((p) => ({ ...p, [safe]: [] }));
       }
-    } catch {}
-    try {
-      await writeTextFile(filePath, `---\ncreated: ${new Date().toISOString()}\n---\n\n${await getDefaultTemplateBody(monthPath, { date: new Date(y, m - 1, dayNum, 12) })}`);
-    } catch (e) { await confirmAsync(`Write failed: ${String(e)}`); return; }
-    const ds = await readDays(year, month);
-    setDays((p) => ({ ...p, [`${year}/${month}`]: ds }));
-    window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: monthPath } }));
-    onOpenDay(category, y, m, dayNum);
-  };
+      window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: dir } }));
+    };
 
-  const openYearNote = async (year: string) => {
-    const path = await yearNotePath(year);
-    onOpenNote(category, { path, name: `_${year}-Year.selah` });
-  };
+    const createMonth = async (year: string) => {
+      const input = await promptAsync(`Month for ${year} (1-12 or name):`);
+      if (!input) return;
+      const trimmed = input.trim();
+      const names = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+      let num: number | null = null;
+      if (/^\d{1,2}$/.test(trimmed)) { const n = Number(trimmed); if (n >= 1 && n <= 12) num = n; }
+      if (num === null) {
+        const lower = trimmed.toLowerCase();
+        const idx = names.findIndex((n) => n === lower || n.startsWith(lower));
+        if (idx !== -1 && lower.length >= 3) num = idx + 1;
+      }
+      if (num === null) { await confirmAsync('Could not parse that month.'); return; }
+      const mm = pad(num);
+      const dir = await categoryDir(category);
+      const target = await join(dir, year, mm);
+      await ensureFolder(target, `month folder "${mm}"`);
+      const ms = await readMonths(year);
+      setMonths((p) => ({ ...p, [year]: ms }));
+      setExpandedYears((p) => ({ ...p, [year]: true }));
+      setExpandedMonths((p) => ({ ...p, [`${year}/${mm}`]: true }));
+      setDays((p) => ({ ...p, [`${year}/${mm}`]: [] }));
+      window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: await join(dir, year) } }));
+    };
 
-  const addYearNote = async (year: string) => {
-    const path = await yearNotePath(year);
-    try { await readTextFile(path); } catch {
-      await writeTextFile(path, `---\ncreated: ${new Date().toISOString()}\n---\n\n`);
-    }
-    setYearNotes((p) => ({ ...p, [year]: { icon: '', color: '' } }));
-    const dir = await categoryDir(category);
-    window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: await join(dir, year) } }));
-    onOpenNote(category, { path, name: `_${year}-Year.selah` });
-  };
-
-  const deleteYearNote = async (year: string) => {
-    const ok = await confirmAsync(
-      `Move the ${year} year note to the trash?\n\nIts photos, audio, and attachments will be deleted with it.`
-    );
-    if (!ok) return;
-    const dir = await categoryDir(category);
-    for (const p of [await join(dir, year, `_${year}-Year.selah`), await join(dir, year, `_${year}-Year.md`)]) {
+    const createDayEntry = async (year: string, month: string) => {
+      const y = Number(year);
+      const m = Number(month);
+      const input = await promptAsync(`Day number in ${monthLabel(month)} ${year}:`);
+      if (!input) return;
+      const dayNum = Number(input.trim());
+      if (!Number.isInteger(dayNum) || dayNum < 1 || dayNum > 31) { await confirmAsync('Invalid day.'); return; }
+      const maxDay = new Date(y, m, 0).getDate();
+      if (dayNum > maxDay) { await confirmAsync(`Max is ${maxDay}.`); return; }
+      const fileName = `${formatDayName(y, m, dayNum)}.selah`;
+      const dir = await categoryDir(category);
+      const monthPath = await join(dir, year, month);
+      await ensureFolder(monthPath, 'month');
+      const filePath = await join(monthPath, fileName);
       try {
-        if (await exists(p)) {
-          await trashNoteWithAssets(p);
-          notifyNoteDeleted(p);
-          break;
+        if (await exists(filePath)) {
+          const ok = await confirmAsync(`Entry already exists. Open it?`);
+          if (ok) onOpenDay(category, y, m, dayNum);
+          return;
         }
       } catch {}
-    }
-    setYearNotes((p) => ({ ...p, [year]: null }));
-    window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: await join(dir, year) } }));
-  };
+      try {
+        await writeTextFile(filePath, `---\ncreated: ${new Date().toISOString()}\n---\n\n${await getDefaultTemplateBody(monthPath, { date: new Date(y, m - 1, dayNum, 12) })}`);
+      } catch (e) { await confirmAsync(`Write failed: ${String(e)}`); return; }
+      const ds = await readDays(year, month);
+      setDays((p) => ({ ...p, [`${year}/${month}`]: ds }));
+      window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: monthPath } }));
+      onOpenDay(category, y, m, dayNum);
+    };
 
-  const deleteYear = async () => {
-    if (!ctx || ctx.kind !== 'year') return;
-    const { year } = ctx;
-    setCtx(null);
-    const ok = await confirmAsync(`Move the entire ${year} folder to the trash?`);
-    if (!ok) return;
-    const dir = await categoryDir(category);
-    const yearPath = await join(dir, year);
-    await moveToTrash(yearPath);
-    notifyNoteDeleted(yearPath);
-    setYears((p) => (p || []).filter((y) => y !== year));
-    setMonths((p) => { const n = { ...p }; delete n[year]; return n; });
-    setYearNotes((p) => { const n = { ...p }; delete n[year]; return n; });
-    setDays((p) => { const next: typeof p = {}; for (const k of Object.keys(p)) if (!k.startsWith(`${year}/`)) next[k] = p[k]; return next; });
-    setExpandedYears((p) => { const n = { ...p }; delete n[year]; return n; });
-    await clearFolderMeta(yearKey(year));
-    window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: dir } }));
-  };
+    const openYearNote = async (year: string) => {
+      const path = await yearNotePath(year);
+      onOpenNote(category, { path, name: `_${year}-Year.selah` });
+    };
 
-  const deleteDay = async () => {
-    if (!ctx || ctx.kind !== 'day') return;
-    const { year, month, file } = ctx;
-    setCtx(null);
-    const ok = await confirmAsync(
-      `Move ${file} to the trash?\n\nIts photos, audio, and attachments will be deleted with it.`
-    );
-    if (!ok) return;
-    const dir = await categoryDir(category);
-    const monthPath = await join(dir, year, month);
-    const fullPath = await join(monthPath, file);
-    const { noteTrashed } = await trashNoteWithAssets(fullPath);
-    if (!noteTrashed) {
-      await confirmAsync('Could not delete the file. It might be locked by another app.');
-      return;
-    }
-    notifyNoteDeleted(fullPath);
-    setDays((p) => ({
-      ...p,
-      [`${year}/${month}`]: (p[`${year}/${month}`] || []).filter((d) => d.file !== file),
-    }));
-    window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: monthPath } }));
-  };
+    const addYearNote = async (year: string) => {
+      const path = await yearNotePath(year);
+      try { await readTextFile(path); } catch {
+        await writeTextFile(path, `---\ncreated: ${new Date().toISOString()}\n---\n\n`);
+      }
+      setYearNotes((p) => ({ ...p, [year]: { icon: '', color: '' } }));
+      const dir = await categoryDir(category);
+      window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: await join(dir, year) } }));
+      onOpenNote(category, { path, name: `_${year}-Year.selah` });
+    };
 
-  const changeDayDate = async () => {
-    if (!ctx || ctx.kind !== 'day') return;
-    const { year, month, day, file } = ctx;
-    setCtx(null);
-
-    const dir = await categoryDir(category);
-    const currentPath = await dayFilePath(year, month, file);
-    const currentY = Number(year);
-    const currentM = Number(month);
-    const currentD = day;
-    const currentLabel = `${monthLabel(month)} ${currentD}, ${year}`;
-    const defaultVal = `${year}-${pad(currentM)}-${pad(currentD)}`;
-
-    const input = await promptAsync(
-      `Change "${currentLabel}" to a new date.\n\nFormats: 2026-10-09 · 10/09/2026 · October 9, 2026 · yesterday`,
-      defaultVal
-    );
-    if (!input) return;
-
-    const parsed = parseFlexibleDate(input);
-    if (!parsed) {
-      await confirmAsync(
-        `Could not understand "${input.trim()}".\n\nTry YYYY-MM-DD, like 2026-10-09.`
-      );
-      return;
-    }
-
-    if (
-      parsed.year === currentY &&
-      parsed.month === currentM &&
-      parsed.day === currentD
-    ) {
-      return;
-    }
-
-    const newLabel = `${monthLabel(String(parsed.month))} ${parsed.day}, ${parsed.year}`;
-    const destName = `${newLabel}.selah`;
-    const destPath = await join(
-      dir,
-      String(parsed.year),
-      pad(parsed.month),
-      destName
-    );
-
-    if (await exists(destPath)) {
+    const deleteYearNote = async (year: string) => {
       const ok = await confirmAsync(
-        `A note already exists for "${newLabel}". It will be moved to the trash and replaced.\n\nContinue?`
+        `Move the ${year} year note to the trash?\n\nIts photos, audio, and attachments will be deleted with it.`
       );
       if (!ok) return;
-    }
+      const dir = await categoryDir(category);
+      for (const p of [await join(dir, year, `_${year}-Year.selah`), await join(dir, year, `_${year}-Year.md`)]) {
+        try {
+          if (await exists(p)) {
+            await trashNoteWithAssets(p);
+            notifyNoteDeleted(p);
+            break;
+          }
+        } catch {}
+      }
+      setYearNotes((p) => ({ ...p, [year]: null }));
+      window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: await join(dir, year) } }));
+    };
 
-    notifyNoteDeleted(currentPath);
+    const deleteYear = async () => {
+      if (!ctx || ctx.kind !== 'year') return;
+      const { year } = ctx;
+      setCtx(null);
+      const ok = await confirmAsync(`Move the entire ${year} folder to the trash?`);
+      if (!ok) return;
+      const dir = await categoryDir(category);
+      const yearPath = await join(dir, year);
+      await moveToTrash(yearPath);
+      notifyNoteDeleted(yearPath);
+      setYears((p) => (p || []).filter((y) => y !== year));
+      setMonths((p) => { const n = { ...p }; delete n[year]; return n; });
+      setYearNotes((p) => { const n = { ...p }; delete n[year]; return n; });
+      setDays((p) => { const next: typeof p = {}; for (const k of Object.keys(p)) if (!k.startsWith(`${year}/`)) next[k] = p[k]; return next; });
+      setExpandedYears((p) => { const n = { ...p }; delete n[year]; return n; });
+      await clearFolderMeta(yearKey(year));
+      window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: dir } }));
+    };
 
-    try {
-      await moveJournalNoteToDate(
+    const deleteDay = async () => {
+      if (!ctx || ctx.kind !== 'day') return;
+      const { year, month, file } = ctx;
+      setCtx(null);
+      const ok = await confirmAsync(
+        `Move ${file} to the trash?\n\nIts photos, audio, and attachments will be deleted with it.`
+      );
+      if (!ok) return;
+      const dir = await categoryDir(category);
+      const monthPath = await join(dir, year, month);
+      const fullPath = await join(monthPath, file);
+      const { noteTrashed } = await trashNoteWithAssets(fullPath);
+      if (!noteTrashed) {
+        await confirmAsync('Could not delete the file. It might be locked by another app.');
+        return;
+      }
+      notifyNoteDeleted(fullPath);
+      setDays((p) => ({
+        ...p,
+        [`${year}/${month}`]: (p[`${year}/${month}`] || []).filter((d) => d.file !== file),
+      }));
+      window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: monthPath } }));
+    };
+
+    const changeDayDate = async () => {
+      if (!ctx || ctx.kind !== 'day') return;
+      const { year, month, day, file } = ctx;
+      setCtx(null);
+
+      const dir = await categoryDir(category);
+      const currentPath = await dayFilePath(year, month, file);
+      const currentY = Number(year);
+      const currentM = Number(month);
+      const currentD = day;
+      const currentLabel = `${monthLabel(month)} ${currentD}, ${year}`;
+      const defaultVal = `${year}-${pad(currentM)}-${pad(currentD)}`;
+
+      const input = await promptAsync(
+        `Change "${currentLabel}" to a new date.\n\nFormats: 2026-10-09 · 10/09/2026 · October 9, 2026 · yesterday`,
+        defaultVal
+      );
+      if (!input) return;
+
+      const parsed = parseFlexibleDate(input);
+      if (!parsed) {
+        await confirmAsync(
+          `Could not understand "${input.trim()}".\n\nTry YYYY-MM-DD, like 2026-10-09.`
+        );
+        return;
+      }
+
+      if (
+        parsed.year === currentY &&
+        parsed.month === currentM &&
+        parsed.day === currentD
+      ) {
+        return;
+      }
+
+      const newLabel = `${monthLabel(String(parsed.month))} ${parsed.day}, ${parsed.year}`;
+      const destName = `${newLabel}.selah`;
+      const destPath = await join(
         dir,
-        currentPath,
-        parsed.year,
-        parsed.month,
-        parsed.day
+        String(parsed.year),
+                                  pad(parsed.month),
+                                  destName
       );
 
-      window.dispatchEvent(
-        new CustomEvent('folder-changed', {
-          detail: { path: await join(dir, year, month) },
-        })
-      );
-      window.dispatchEvent(
-        new CustomEvent('folder-changed', {
-          detail: { path: await join(dir, String(parsed.year), pad(parsed.month)) },
-        })
-      );
+      if (await exists(destPath)) {
+        const ok = await confirmAsync(
+          `A note already exists for "${newLabel}". It will be moved to the trash and replaced.\n\nContinue?`
+        );
+        if (!ok) return;
+      }
 
-      onOpenDay(category, parsed.year, parsed.month, parsed.day);
-    } catch (e: any) {
-      console.error('[journal] change date failed:', e);
-      await confirmAsync(`Could not change date: ${e?.message ?? String(e)}`);
-    }
-  };
+      notifyNoteDeleted(currentPath);
 
-  const deleteMonthNote = async () => {
-    if (!ctx || ctx.kind !== 'month') return;
-    const { year, month } = ctx;
-    setCtx(null);
-    const dir = await categoryDir(category);
-    const monthPath = await join(dir, year, month);
-    for (const p of [await join(monthPath, `_${year}-${month}-Month.selah`), await join(monthPath, `_${year}-${month}-Month.md`)]) {
       try {
-        if (await exists(p)) {
-          notifyNoteDeleted(p);
-          await trashNoteWithAssets(p);
-          break;
-        }
-      } catch {}
-    }
-    window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: monthPath } }));
-  };
+        await moveJournalNoteToDate(
+          dir,
+          currentPath,
+          parsed.year,
+          parsed.month,
+          parsed.day
+        );
 
-  const deleteEntireMonth = async () => {
-    if (!ctx || ctx.kind !== 'month') return;
-    const { year, month } = ctx;
-    setCtx(null);
-    const ok = await confirmAsync(`Move the entire ${monthLabel(month)} ${year} folder to the trash?`);
-    if (!ok) return;
-    const dir = await categoryDir(category);
-    const monthPath = await join(dir, year, month);
-    await moveToTrash(monthPath);
-    notifyNoteDeleted(monthPath);
-    setMonths((p) => ({ ...p, [year]: (p[year] || []).filter((m) => m !== month) }));
-    setDays((p) => { const n = { ...p }; delete n[`${year}/${month}`]; return n; });
-    setExpandedMonths((p) => { const n = { ...p }; delete n[`${year}/${month}`]; return n; });
-    await clearFolderMeta(monthKey(year, month));
-    window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: await join(dir, year) } }));
-  };
+        window.dispatchEvent(
+          new CustomEvent('folder-changed', {
+            detail: { path: await join(dir, year, month) },
+          })
+        );
+        window.dispatchEvent(
+          new CustomEvent('folder-changed', {
+            detail: { path: await join(dir, String(parsed.year), pad(parsed.month)) },
+          })
+        );
 
-  const isActiveDay = (y: string, m: string, d: number) => {
-    if (currentDate) return currentDate.year === Number(y) && currentDate.month === Number(m) && currentDate.day === d;
-    return activeView?.kind === 'journal' && activeView.focus?.year === Number(y) && activeView.focus?.month === Number(m) && activeView.focus?.day === d && activeView.focusMode === 'day';
-  };
+        onOpenDay(category, parsed.year, parsed.month, parsed.day);
+      } catch (e: any) {
+        console.error('[journal] change date failed:', e);
+        await confirmAsync(`Could not change date: ${e?.message ?? String(e)}`);
+      }
+    };
 
-  const pickerCurrent = currentPickerValue();
+    const deleteMonthNote = async () => {
+      if (!ctx || ctx.kind !== 'month') return;
+      const { year, month } = ctx;
+      setCtx(null);
+      const dir = await categoryDir(category);
+      const monthPath = await join(dir, year, month);
+      for (const p of [await join(monthPath, `_${year}-${month}-Month.selah`), await join(monthPath, `_${year}-${month}-Month.md`)]) {
+        try {
+          if (await exists(p)) {
+            notifyNoteDeleted(p);
+            await trashNoteWithAssets(p);
+            break;
+          }
+        } catch {}
+      }
+      window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: monthPath } }));
+    };
 
-  return (
-    <div
+    const deleteEntireMonth = async () => {
+      if (!ctx || ctx.kind !== 'month') return;
+      const { year, month } = ctx;
+      setCtx(null);
+      const ok = await confirmAsync(`Move the entire ${monthLabel(month)} ${year} folder to the trash?`);
+      if (!ok) return;
+      const dir = await categoryDir(category);
+      const monthPath = await join(dir, year, month);
+      await moveToTrash(monthPath);
+      notifyNoteDeleted(monthPath);
+      setMonths((p) => ({ ...p, [year]: (p[year] || []).filter((m) => m !== month) }));
+      setDays((p) => { const n = { ...p }; delete n[`${year}/${month}`]; return n; });
+      setExpandedMonths((p) => { const n = { ...p }; delete n[`${year}/${month}`]; return n; });
+      await clearFolderMeta(monthKey(year, month));
+      window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: await join(dir, year) } }));
+    };
+
+    const isActiveDay = (y: string, m: string, d: number) => {
+      if (currentDate) return currentDate.year === Number(y) && currentDate.month === Number(m) && currentDate.day === d;
+      return activeView?.kind === 'journal' && activeView.focus?.year === Number(y) && activeView.focus?.month === Number(m) && activeView.focus?.day === d && activeView.focusMode === 'day';
+    };
+
+    const pickerCurrent = currentPickerValue();
+
+    return (
+      <div
       className="p-2 min-h-full"
       onContextMenu={(e) => { e.preventDefault(); setCtx({ kind: 'background', x: e.clientX, y: e.clientY }); }}
-    >
+      >
       {ctx && (
         <div
-          data-menu className="fixed z-50 bg-[var(--c-bg-panel,#1e2327)] bg-opacity-100 backdrop-blur-none border border-[var(--c-border,#2a3136)] rounded shadow-xl py-1 w-60"
-          ref={(el) => flipIntoView(el, ctx.y)} style={{ top: ctx.y, left: ctx.x }}
-          onClick={(e) => e.stopPropagation()}
+        data-menu className="fixed z-50 bg-[var(--c-bg-panel,#1e2327)] bg-opacity-100 backdrop-blur-none border border-[var(--c-border,#2a3136)] rounded shadow-xl py-1 w-60"
+        ref={(el) => flipIntoView(el, ctx.y)} style={{ top: ctx.y, left: ctx.x }}
+        onClick={(e) => e.stopPropagation()}
         >
-          {ctx.kind === 'background' && (
-            <button onClick={() => { setCtx(null); createFolder(); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2">
-              <FolderPlus size={13} /> <span>Add folder</span>
+        {ctx.kind === 'background' && (
+          <button onClick={() => { setCtx(null); createFolder(); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2">
+          <FolderPlus size={13} /> <span>Add folder</span>
+          </button>
+        )}
+
+        {ctx.kind === 'year' && (
+          <>
+          {yearNotes[ctx.year] ? (
+            <button onClick={() => { const y = ctx.year; setCtx(null); openYearNote(y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
+            <FileText size={13} /> <span>Open year note</span>
+            </button>
+          ) : (
+            <button onClick={() => { const y = ctx.year; setCtx(null); addYearNote(y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
+            <FileText size={13} /> <span>Add year note</span>
+            </button>
+          )}
+          {yearNotes[ctx.year] && (
+            <button onClick={() => { const y = ctx.year; setCtx(null); deleteYearNote(y); }} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
+            <Trash2 size={13} /> <span>Delete year note</span>
+            </button>
+          )}
+          <button onClick={() => { const y = ctx.year; setCtx(null); createMonth(y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
+          <Plus size={13} /> <span>Add month</span>
+          </button>
+          <button
+          onClick={async () => { const y = ctx.year; setCtx(null); const d = await join(await categoryDir(category), y); await runExport(await collectSelah(d), y, confirmAsync); }}
+          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
+          >
+          <Download size={13} /> <span>Export year…</span>
+          </button>
+          <button onClick={() => { const y = ctx.year; openPicker('icon', { folderKey: yearKey(y), label: y }, ctx.x, ctx.y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2">
+          <Smile size={13} /> <span>Change icon</span>
+          </button>
+          <button onClick={() => { const y = ctx.year; openPicker('color', { folderKey: yearKey(y), label: y }, ctx.x, ctx.y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
+          <Pencil size={13} /> <span>Change color</span>
+          </button>
+          <button onClick={deleteYear} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2">
+          <Trash2 size={13} /> <span>Move year to trash</span>
+          </button>
+          </>
+        )}
+
+        {ctx.kind === 'month' && (
+          <>
+          {monthNotes[`${ctx.year}/${ctx.month}`] ? (
+            <button onClick={() => { const { year, month } = ctx; setCtx(null); onOpenMonth(category, Number(year), Number(month)); }} className="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
+            <FileText size={13} /> <span>Open month note</span>
+            </button>
+          ) : (
+            <button onClick={() => {
+              const { year, month } = ctx;
+              setCtx(null);
+              void (async () => {
+                const dir = await categoryDir(category);
+                const monthPath = await join(dir, year, month);
+                await ensureFolder(monthPath, 'month');
+                const notePath = await join(monthPath, `_${year}-${month}-Month.selah`);
+                try { await readTextFile(notePath); } catch {
+                  await writeTextFile(notePath, `---\ncreated: ${new Date().toISOString()}\n---\n\n`);
+                }
+                setMonthNotes((p) => ({ ...p, [`${year}/${month}`]: true }));
+                window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: monthPath } }));
+                onOpenMonth(category, Number(year), Number(month));
+              })();
+            }} className="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
+            <FileText size={13} /> <span>Add month note</span>
             </button>
           )}
 
-          {ctx.kind === 'year' && (
-            <>
-              {yearNotes[ctx.year] ? (
-                <button onClick={() => { const y = ctx.year; setCtx(null); openYearNote(y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
-                  <FileText size={13} /> <span>Open year note</span>
-                </button>
-              ) : (
-                <button onClick={() => { const y = ctx.year; setCtx(null); addYearNote(y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
-                  <FileText size={13} /> <span>Add year note</span>
-                </button>
-              )}
-              {yearNotes[ctx.year] && (
-                <button onClick={() => { const y = ctx.year; setCtx(null); deleteYearNote(y); }} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
-                  <Trash2 size={13} /> <span>Delete year note</span>
-                </button>
-              )}
-              <button onClick={() => { const y = ctx.year; setCtx(null); createMonth(y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
-                <Plus size={13} /> <span>Add month</span>
-              </button>
-              <button
-                onClick={async () => { const y = ctx.year; setCtx(null); const d = await join(await categoryDir(category), y); await runExport(await collectSelah(d), y, confirmAsync); }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
-              >
-                <Download size={13} /> <span>Export year…</span>
-              </button>
-              <button onClick={() => { const y = ctx.year; openPicker('icon', { folderKey: yearKey(y), label: y }, ctx.x, ctx.y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2">
-                <Smile size={13} /> <span>Change icon</span>
-              </button>
-              <button onClick={() => { const y = ctx.year; openPicker('color', { folderKey: yearKey(y), label: y }, ctx.x, ctx.y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
-                <Pencil size={13} /> <span>Change color</span>
-              </button>
-              <button onClick={deleteYear} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2">
-                <Trash2 size={13} /> <span>Move year to trash</span>
-              </button>
-            </>
+          {monthNotes[`${ctx.year}/${ctx.month}`] && (
+            <button onClick={deleteMonthNote} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
+            <Trash2 size={13} /> <span>Delete month note</span>
+            </button>
           )}
 
-          {ctx.kind === 'month' && (
-            <>
-              {monthNotes[`${ctx.year}/${ctx.month}`] ? (
-                <button onClick={() => { const { year, month } = ctx; setCtx(null); onOpenMonth(category, Number(year), Number(month)); }} className="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
-                  <FileText size={13} /> <span>Open month note</span>
-                </button>
-              ) : (
-                <button onClick={() => {
-                  const { year, month } = ctx;
-                  setCtx(null);
-                  void (async () => {
-                    const dir = await categoryDir(category);
-                    const monthPath = await join(dir, year, month);
-                    await ensureFolder(monthPath, 'month');
-                    const notePath = await join(monthPath, `_${year}-${month}-Month.selah`);
-                    try { await readTextFile(notePath); } catch {
-                      await writeTextFile(notePath, `---\ncreated: ${new Date().toISOString()}\n---\n\n`);
-                    }
-                    setMonthNotes((p) => ({ ...p, [`${year}/${month}`]: true }));
-                    window.dispatchEvent(new CustomEvent('folder-changed', { detail: { path: monthPath } }));
-                    onOpenMonth(category, Number(year), Number(month));
-                  })();
-                }} className="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
-                  <FileText size={13} /> <span>Add month note</span>
-                </button>
-              )}
+          <button onClick={() => { const { year, month } = ctx; setCtx(null); createDayEntry(year, month); }} className="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
+          <Plus size={13} /> <span>Add entry</span>
+          </button>
+          <button
+          onClick={async () => { const { year, month } = ctx; setCtx(null); const d = await join(await categoryDir(category), year, month); await runExport(await collectSelah(d), `${monthLabel(month)} ${year}`, confirmAsync); }}
+          className="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
+          >
+          <Download size={13} /> <span>Export month…</span>
+          </button>
+          <button onClick={() => { const { year, month } = ctx; openPicker('icon', { folderKey: monthKey(year, month), label: `${monthLabel(month)} ${year}` }, ctx.x, ctx.y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2">
+          <Smile size={13} /> <span>Change icon</span>
+          </button>
+          <button onClick={() => { const { year, month } = ctx; openPicker('color', { folderKey: monthKey(year, month), label: `${monthLabel(month)} ${year}` }, ctx.x, ctx.y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
+          <Pencil size={13} /> <span>Change color</span>
+          </button>
+          <button onClick={deleteEntireMonth} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2">
+          <Trash2 size={13} /> <span>Move month to trash</span>
+          </button>
+          </>
+        )}
 
-              {monthNotes[`${ctx.year}/${ctx.month}`] && (
-                <button onClick={deleteMonthNote} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
-                  <Trash2 size={13} /> <span>Delete month note</span>
-                </button>
-              )}
+        {ctx.kind === 'day' && (
+          <>
+          <button onClick={async () => { const { year, month, file } = ctx; const path = await dayFilePath(year, month, file); openPicker('icon', { notePath: path, label: file.replace(/\.(selah|md)$/, '') }, ctx.x, ctx.y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2">
+          <Smile size={13} /> <span>Change icon</span>
+          </button>
+          <button onClick={async () => { const { year, month, file } = ctx; const path = await dayFilePath(year, month, file); openPicker('color', { notePath: path, label: file.replace(/\.(selah|md)$/, '') }, ctx.x, ctx.y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
+          <Pencil size={13} /> <span>Change color</span>
+          </button>
+          <button
+          onClick={changeDayDate}
+          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
+          >
+          <CalendarDays size={13} /> <span>Change date…</span>
+          </button>
+          <button
+          onClick={async () => { const { year, month, file } = ctx; setCtx(null); const p = await dayFilePath(year, month, file); await runExport([p], file.replace(/\.(selah|md)$/, ''), confirmAsync); }}
+          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
+          >
+          <Download size={13} /> <span>Export entry…</span>
+          </button>
+          <button
+          onClick={async () => {
+            const { year, month, file } = ctx;
+            const p = await dayFilePath(year, month, file);
+            setCtx(null);
+            window.dispatchEvent(new CustomEvent('export-note-request', { detail: { path: p } }));
+          }}
+          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
+          >
+          <FileText size={13} /> <span>Export note…</span>
+          </button>
+          <button onClick={deleteDay} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2">
+          <Trash2 size={13} /> <span>Move entry to trash</span>
+          </button>
+          </>
+        )}
 
-              <button onClick={() => { const { year, month } = ctx; setCtx(null); createDayEntry(year, month); }} className="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
-                <Plus size={13} /> <span>Add entry</span>
-              </button>
-              <button
-                onClick={async () => { const { year, month } = ctx; setCtx(null); const d = await join(await categoryDir(category), year, month); await runExport(await collectSelah(d), `${monthLabel(month)} ${year}`, confirmAsync); }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
-              >
-                <Download size={13} /> <span>Export month…</span>
-              </button>
-              <button onClick={() => { const { year, month } = ctx; openPicker('icon', { folderKey: monthKey(year, month), label: `${monthLabel(month)} ${year}` }, ctx.x, ctx.y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2">
-                <Smile size={13} /> <span>Change icon</span>
-              </button>
-              <button onClick={() => { const { year, month } = ctx; openPicker('color', { folderKey: monthKey(year, month), label: `${monthLabel(month)} ${year}` }, ctx.x, ctx.y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
-                <Pencil size={13} /> <span>Change color</span>
-              </button>
-              <button onClick={deleteEntireMonth} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2">
-                <Trash2 size={13} /> <span>Move month to trash</span>
-              </button>
-            </>
-          )}
-
-          {ctx.kind === 'day' && (
-            <>
-              <button onClick={async () => { const { year, month, file } = ctx; const path = await dayFilePath(year, month, file); openPicker('icon', { notePath: path, label: file.replace(/\.(selah|md)$/, '') }, ctx.x, ctx.y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2">
-                <Smile size={13} /> <span>Change icon</span>
-              </button>
-              <button onClick={async () => { const { year, month, file } = ctx; const path = await dayFilePath(year, month, file); openPicker('color', { notePath: path, label: file.replace(/\.(selah|md)$/, '') }, ctx.x, ctx.y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
-                <Pencil size={13} /> <span>Change color</span>
-              </button>
-              <button
-                onClick={changeDayDate}
-                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
-              >
-                <CalendarDays size={13} /> <span>Change date…</span>
-              </button>
-              <button
-                onClick={async () => { const { year, month, file } = ctx; setCtx(null); const p = await dayFilePath(year, month, file); await runExport([p], file.replace(/\.(selah|md)$/, ''), confirmAsync); }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
-              >
-                <Download size={13} /> <span>Export entry…</span>
-              </button>
-              <button
-                onClick={async () => {
-                  const { year, month, file } = ctx;
-                  const p = await dayFilePath(year, month, file);
-                  setCtx(null);
-                  window.dispatchEvent(new CustomEvent('export-note-request', { detail: { path: p } }));
-                }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
-              >
-                <FileText size={13} /> <span>Export note…</span>
-              </button>
-              <button onClick={deleteDay} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2">
-                <Trash2 size={13} /> <span>Move entry to trash</span>
-              </button>
-            </>
-          )}
-
-          {ctx.kind === 'yearNote' && (
-            <>
-              <button onClick={async () => { const y = ctx.year; const path = await yearNotePath(y); openPicker('icon', { notePath: path, label: `${y} year note` }, ctx.x, ctx.y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2">
-                <Smile size={13} /> <span>Change icon</span>
-              </button>
-              <button onClick={async () => { const y = ctx.year; const path = await yearNotePath(y); openPicker('color', { notePath: path, label: `${y} year note` }, ctx.x, ctx.y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
-                <Pencil size={13} /> <span>Change color</span>
-              </button>
-              <button onClick={() => { const y = ctx.year; setCtx(null); deleteYearNote(y); }} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2">
-                <Trash2 size={13} /> <span>Move year note to trash</span>
-              </button>
-            </>
-          )}
+        {ctx.kind === 'yearNote' && (
+          <>
+          <button onClick={async () => { const y = ctx.year; const path = await yearNotePath(y); openPicker('icon', { notePath: path, label: `${y} year note` }, ctx.x, ctx.y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2">
+          <Smile size={13} /> <span>Change icon</span>
+          </button>
+          <button onClick={async () => { const y = ctx.year; const path = await yearNotePath(y); openPicker('color', { notePath: path, label: `${y} year note` }, ctx.x, ctx.y); }} className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]">
+          <Pencil size={13} /> <span>Change color</span>
+          </button>
+          <button onClick={() => { const y = ctx.year; setCtx(null); deleteYearNote(y); }} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2">
+          <Trash2 size={13} /> <span>Move year note to trash</span>
+          </button>
+          </>
+        )}
         </div>
       )}
 
       {picker && picker.kind === 'icon' && createPortal(
         <div ref={pickerRef} className="fixed z-[100] bg-[#1e2327] border border-[#2a3136] rounded-lg shadow-2xl overflow-hidden" style={{ top: picker.top, left: picker.left }}>
-          <div className="flex items-center justify-between px-3 py-2 border-b border-[#2a3136]">
-            <span className="text-xs text-gray-400 truncate">Icon for <span className="text-gray-200">{picker.label}</span></span>
-            <button onClick={() => setPicker(null)} className="text-gray-500 hover:text-gray-300 p-0.5"><X size={12} /></button>
-          </div>
-          <EmojiPicker theme={Theme.DARK} emojiStyle={EmojiStyle.NATIVE} onEmojiClick={(d) => applyPickerValue(d.emoji)} width={320} height={360} previewConfig={{ showPreview: false }} />
-          <button onClick={() => applyPickerValue('')} className="w-full text-left text-xs text-gray-500 hover:text-red-400 hover:bg-[#2a3136] px-3 py-2 border-t border-[#2a3136]">Remove icon</button>
+        <div className="flex items-center justify-between px-3 py-2 border-b border-[#2a3136]">
+        <span className="text-xs text-gray-400 truncate">Icon for <span className="text-gray-200">{picker.label}</span></span>
+        <button onClick={() => setPicker(null)} className="text-gray-500 hover:text-gray-300 p-0.5"><X size={12} /></button>
+        </div>
+        <EmojiPicker theme={Theme.DARK} emojiStyle={EmojiStyle.NATIVE} onEmojiClick={(d) => applyPickerValue(d.emoji)} width={320} height={360} previewConfig={{ showPreview: false }} />
+        <button onClick={() => applyPickerValue('')} className="w-full text-left text-xs text-gray-500 hover:text-red-400 hover:bg-[#2a3136] px-3 py-2 border-t border-[#2a3136]">Remove icon</button>
         </div>,
         document.body
       )}
 
       {picker && picker.kind === 'color' && createPortal(
         <div ref={pickerRef} className="fixed z-[100] bg-[#1e2327] border border-[#2a3136] rounded-lg shadow-2xl p-3 w-56" style={{ top: picker.top, left: picker.left }}>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] uppercase tracking-wider text-gray-500">Color for <span className="text-gray-300 normal-case">{picker.label}</span></span>
-            <button onClick={() => setPicker(null)} className="text-gray-500 hover:text-gray-300 p-0.5"><X size={12} /></button>
-          </div>
-          <div className="grid grid-cols-5 gap-2 mb-3">
-            {Object.entries(FOLDER_COLORS).filter(([k]) => k !== 'default').map(([k, v]) => {
-              const active = pickerCurrent === k;
-              const swatchStyle =
-                k === 'rainbow'
-                  ? {
-                      backgroundImage:
-                        'linear-gradient(90deg, #ff5e57, #ff9f40, #ffd93d, #5ece63, #46a0ff, #b16cff)',
-                    }
-                  : { backgroundColor: v.text };
-              return (
-                <button key={k} title={v.label} onClick={() => applyPickerValue(k)}
-                  className={`w-7 h-7 rounded-full transition-transform hover:scale-110 ${active ? 'ring-2 ring-white ring-offset-1 ring-offset-[#1e2327]' : ''}`}
-                  style={swatchStyle} />
-              );
-            })}
-          </div>
-          <button onClick={() => applyPickerValue('default')} className="w-full text-left text-xs text-gray-500 hover:text-gray-300 hover:bg-[#2a3136] px-2 py-1.5 rounded">Reset to default</button>
+        <div className="flex items-center justify-between mb-2">
+        <span className="text-[10px] uppercase tracking-wider text-gray-500">Color for <span className="text-gray-300 normal-case">{picker.label}</span></span>
+        <button onClick={() => setPicker(null)} className="text-gray-500 hover:text-gray-300 p-0.5"><X size={12} /></button>
+        </div>
+        <div className="grid grid-cols-5 gap-2 mb-3">
+        {Object.entries(FOLDER_COLORS).filter(([k]) => k !== 'default').map(([k, v]) => {
+          const active = pickerCurrent === k;
+          const swatchStyle =
+          k === 'rainbow'
+        ? {
+          backgroundImage:
+          'linear-gradient(90deg, #ff5e57, #ff9f40, #ffd93d, #5ece63, #46a0ff, #b16cff)',
+        }
+        : { backgroundColor: v.text };
+        return (
+          <button key={k} title={v.label} onClick={() => applyPickerValue(k)}
+          className={`w-7 h-7 rounded-full transition-transform hover:scale-110 ${active ? 'ring-2 ring-white ring-offset-1 ring-offset-[#1e2327]' : ''}`}
+          style={swatchStyle} />
+        );
+        })}
+        </div>
+        <button onClick={() => applyPickerValue('default')} className="w-full text-left text-xs text-gray-500 hover:text-gray-300 hover:bg-[#2a3136] px-2 py-1.5 rounded">Reset to default</button>
         </div>,
         document.body
       )}
 
       <div className="flex items-center gap-1.5 mb-2 px-1">
-        <button onClick={() => onOpenToday(category)} className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded text-xs bg-[#1e2327] hover:bg-[#2a3136] text-gray-300 transition-colors">
-          <CalendarDays size={12} className="text-gray-500" />
-          <span>Today</span>
-        </button>
-        <button onClick={() => onOpenTimeline(category)} className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded text-xs bg-[#1e2327] hover:bg-[#2a3136] text-gray-300 transition-colors">
-          <LayoutGrid size={12} className="text-gray-500" />
-          <span>Timeline</span>
-        </button>
+      <button onClick={() => onOpenToday(category)} className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded text-xs bg-[#1e2327] hover:bg-[#2a3136] text-gray-300 transition-colors">
+      <CalendarDays size={12} className="text-gray-500" />
+      <span>Today</span>
+      </button>
+      <button onClick={() => onOpenTimeline(category)} className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded text-xs bg-[#1e2327] hover:bg-[#2a3136] text-gray-300 transition-colors">
+      <LayoutGrid size={12} className="text-gray-500" />
+      <span>Timeline</span>
+      </button>
       </div>
 
       {years === null && <div className="px-3 py-2 text-xs text-gray-600">Loading…</div>}
@@ -3037,88 +3037,88 @@ function JournalTree({
         const yRainbow = isRainbowColor(yMeta?.color);
         return (
           <div key={year}>
-            <div
-              onClick={() => toggleYear(year)}
-              onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setCtx({ kind: 'year', year, x: e.clientX, y: e.clientY }); }}
-              className="group flex items-center space-x-2 py-1.5 px-2 rounded cursor-pointer hover:bg-[#1e2327] text-xs uppercase tracking-wider"
-              style={yRainbow ? undefined : { color: yColor }}
+          <div
+          onClick={() => toggleYear(year)}
+          onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setCtx({ kind: 'year', year, x: e.clientX, y: e.clientY }); }}
+          className="group flex items-center space-x-2 py-1.5 px-2 rounded cursor-pointer hover:bg-[#1e2327] text-xs uppercase tracking-wider"
+          style={yRainbow ? undefined : { color: yColor }}
+          >
+          {expandedYears[year] ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
+          {yMeta?.icon && <span className="text-sm">{yMeta.icon}</span>}
+          <span className={yRainbow ? 'folder-rainbow-text' : ''}>{year}</span>
+          {yearNotes[year] && (
+            <button
+            onClick={(e) => { e.stopPropagation(); openYearNote(year); }}
+            className="ml-auto shrink-0 opacity-0 group-hover:opacity-100 transition-all duration-200 text-[10px] uppercase tracking-wide text-gray-400 hover:text-cyan-200 hover:bg-cyan-500/20 hover:shadow-[0_0_12px_rgba(6,182,212,0.4)] border border-transparent hover:border-cyan-400/30 px-2 py-0.5 rounded"
+            title="Open year note"
             >
-              {expandedYears[year] ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
-              {yMeta?.icon && <span className="text-sm">{yMeta.icon}</span>}
-              <span className={yRainbow ? 'folder-rainbow-text' : ''}>{year}</span>
-              {yearNotes[year] && (
-                <button
-                  onClick={(e) => { e.stopPropagation(); openYearNote(year); }}
-                  className="ml-auto shrink-0 opacity-0 group-hover:opacity-100 transition-all duration-200 text-[10px] uppercase tracking-wide text-gray-400 hover:text-cyan-200 hover:bg-cyan-500/20 hover:shadow-[0_0_12px_rgba(6,182,212,0.4)] border border-transparent hover:border-cyan-400/30 px-2 py-0.5 rounded"
-                  title="Open year note"
+            Year
+            </button>
+          )}
+          </div>
+
+          {expandedYears[year] && (
+            <>
+
+
+            {months[year] === undefined && <div className="pl-6 pr-2 py-1 text-xs text-gray-600 italic">Loading…</div>}
+            {months[year] !== undefined && months[year].length === 0 && <div className="pl-6 pr-2 py-1 text-xs text-gray-600 italic">No months yet</div>}
+
+            {(months[year] || []).map((month) => {
+              const key = `${year}/${month}`;
+              const mKey = monthKey(year, month);
+              const mMeta = withMonthDefaults(folderMeta[mKey], month);
+              const mColor = colorForFolder(mMeta);
+              const mRainbow = isRainbowColor(mMeta?.color);
+              return (
+                <div key={key}>
+                <div
+                className="group flex items-center justify-between py-1 pl-6 pr-2 rounded hover:bg-[#1e2327] text-sm"
+                style={mRainbow ? undefined : { color: mColor }}
+                onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setCtx({ kind: 'month', year, month, x: e.clientX, y: e.clientY }); }}
                 >
-                  Year
-                </button>
-              )}
-            </div>
+                <div className="flex items-center space-x-2 cursor-pointer flex-grow" onClick={() => toggleMonth(year, month)}>
+                {expandedMonths[key] ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
+                {mMeta?.icon && <span className="text-sm">{mMeta.icon}</span>}
+                <span className={mRainbow ? 'folder-rainbow-text' : ''}>{monthLabel(month)}</span>
+                </div>
+                {monthNotes[key] && (
+                  <button onClick={() => onOpenMonth(category, Number(year), Number(month))} className="shrink-0 opacity-0 group-hover:opacity-100 transition-all duration-200 text-[10px] uppercase tracking-wide text-gray-400 hover:text-fuchsia-200 hover:bg-fuchsia-500/20 hover:shadow-[0_0_12px_rgba(217,70,239,0.4)] border border-transparent hover:border-fuchsia-400/30 px-2 py-0.5 rounded" title="Open month note">Month</button>
+                )}
+                </div>
 
-            {expandedYears[year] && (
-              <>
+                {expandedMonths[key] && days[key] === undefined && <div className="pl-12 pr-2 py-1 text-xs text-gray-600 italic">Loading…</div>}
+                {expandedMonths[key] && days[key] !== undefined && days[key].length === 0 && <div className="pl-12 pr-2 py-1 text-xs text-gray-600 italic">No entries</div>}
 
-
-                {months[year] === undefined && <div className="pl-6 pr-2 py-1 text-xs text-gray-600 italic">Loading…</div>}
-                {months[year] !== undefined && months[year].length === 0 && <div className="pl-6 pr-2 py-1 text-xs text-gray-600 italic">No months yet</div>}
-
-                {(months[year] || []).map((month) => {
-                  const key = `${year}/${month}`;
-                  const mKey = monthKey(year, month);
-                  const mMeta = withMonthDefaults(folderMeta[mKey], month);
-                  const mColor = colorForFolder(mMeta);
-                  const mRainbow = isRainbowColor(mMeta?.color);
+                {expandedMonths[key] && (days[key] || []).map(({ day, file, icon, color }) => {
+                  const active = isActiveDay(year, month, day);
+                  const dayColor = color && color !== 'default' ? FOLDER_COLORS[color]?.text || '' : '';
+                  const dayRainbow = isRainbowColor(color);
+                  const { base, ext } = splitFilename(file);
                   return (
-                    <div key={key}>
-                      <div
-                        className="group flex items-center justify-between py-1 pl-6 pr-2 rounded hover:bg-[#1e2327] text-sm"
-                        style={mRainbow ? undefined : { color: mColor }}
-                        onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setCtx({ kind: 'month', year, month, x: e.clientX, y: e.clientY }); }}
-                      >
-                        <div className="flex items-center space-x-2 cursor-pointer flex-grow" onClick={() => toggleMonth(year, month)}>
-                          {expandedMonths[key] ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
-                          {mMeta?.icon && <span className="text-sm">{mMeta.icon}</span>}
-                          <span className={mRainbow ? 'folder-rainbow-text' : ''}>{monthLabel(month)}</span>
-                        </div>
-                        {monthNotes[key] && (
-                          <button onClick={() => onOpenMonth(category, Number(year), Number(month))} className="shrink-0 opacity-0 group-hover:opacity-100 transition-all duration-200 text-[10px] uppercase tracking-wide text-gray-400 hover:text-fuchsia-200 hover:bg-fuchsia-500/20 hover:shadow-[0_0_12px_rgba(217,70,239,0.4)] border border-transparent hover:border-fuchsia-400/30 px-2 py-0.5 rounded" title="Open month note">Month</button>
-                        )}
-                      </div>
-
-                      {expandedMonths[key] && days[key] === undefined && <div className="pl-12 pr-2 py-1 text-xs text-gray-600 italic">Loading…</div>}
-                      {expandedMonths[key] && days[key] !== undefined && days[key].length === 0 && <div className="pl-12 pr-2 py-1 text-xs text-gray-600 italic">No entries</div>}
-
-                      {expandedMonths[key] && (days[key] || []).map(({ day, file, icon, color }) => {
-                        const active = isActiveDay(year, month, day);
-                        const dayColor = color && color !== 'default' ? FOLDER_COLORS[color]?.text || '' : '';
-                        const dayRainbow = isRainbowColor(color);
-                        const { base, ext } = splitFilename(file);
-                        return (
-                          <div
-                            key={file}
-                            onClick={() => onOpenDay(category, Number(year), Number(month), day)}
-                            onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setCtx({ kind: 'day', year, month, day, file, x: e.clientX, y: e.clientY }); }}
-                            className={`py-1 pl-12 pr-2 rounded cursor-pointer text-sm flex items-center space-x-1.5 ${active ? 'bg-[#2a3136]' : 'hover:bg-[#1e2327]'}`}
-                            style={dayRainbow ? undefined : { color: active ? dayColor || 'var(--c-text-strong)' : dayColor || undefined }}
-                          >
-                            {icon && <span className="flex-shrink-0">{icon}</span>}
-                            <span className={`truncate ${dayRainbow ? 'folder-rainbow-text' : ''}`}>{base}</span>
-                            {showExtensions && ext && <span className="flex-shrink-0 text-[9px] uppercase tracking-wider leading-none px-1 py-0.5 rounded border border-[#30363d] bg-[#1a1e21] text-gray-500">{ext}</span>}
-                          </div>
-                        );
-                      })}
+                    <div
+                    key={file}
+                    onClick={() => onOpenDay(category, Number(year), Number(month), day)}
+                    onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setCtx({ kind: 'day', year, month, day, file, x: e.clientX, y: e.clientY }); }}
+                    className={`py-1 pl-12 pr-2 rounded cursor-pointer text-sm flex items-center space-x-1.5 ${active ? 'bg-[#2a3136]' : 'hover:bg-[#1e2327]'}`}
+                    style={dayRainbow ? undefined : { color: active ? dayColor || 'var(--c-text-strong)' : dayColor || undefined }}
+                    >
+                    {icon && <span className="flex-shrink-0">{icon}</span>}
+                    <span className={`truncate ${dayRainbow ? 'folder-rainbow-text' : ''}`}>{base}</span>
+                    {showExtensions && ext && <span className="flex-shrink-0 text-[9px] uppercase tracking-wider leading-none px-1 py-0.5 rounded border border-[#30363d] bg-[#1a1e21] text-gray-500">{ext}</span>}
                     </div>
                   );
                 })}
-              </>
-            )}
+                </div>
+              );
+            })}
+            </>
+          )}
           </div>
         );
       })}
-    </div>
-  );
+      </div>
+    );
 }
 
 function EntriesTree({
@@ -3194,12 +3194,12 @@ function EntriesTree({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setIconPicker(null);
     };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
+      document.addEventListener('mousedown', onDown);
+      document.addEventListener('keydown', onKey);
+      return () => {
+        document.removeEventListener('mousedown', onDown);
+        document.removeEventListener('keydown', onKey);
+      };
   }, [iconPicker]);
 
   const load = async () => {
@@ -3285,50 +3285,50 @@ function EntriesTree({
     if (emoji === '') setIconPicker(null);
   };
 
-  const handleContextMenu = (e: React.MouseEvent, it: EntryItem) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const W = 240;
-    const H = 160;
-    setCtx({
-      item: it,
-      x: Math.min(e.clientX, window.innerWidth - W - 8),
-      y: Math.min(e.clientY, window.innerHeight - H - 8),
-    });
-  };
+    const handleContextMenu = (e: React.MouseEvent, it: EntryItem) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const W = 240;
+      const H = 160;
+      setCtx({
+        item: it,
+        x: Math.min(e.clientX, window.innerWidth - W - 8),
+             y: Math.min(e.clientY, window.innerHeight - H - 8),
+      });
+    };
 
-  const commitTags = async (next: string[]) => {
-    if (!tagPickerItem) return;
-    await writeNoteMeta(tagPickerItem.path, { tags: next as any });
-    await load();
-    window.dispatchEvent(new CustomEvent('file-changed', { detail: { path: tagPickerItem.path } }));
-    window.dispatchEvent(new CustomEvent('note-frontmatter-changed', { detail: { path: tagPickerItem.path } }));
-    invalidateTagCache();
-  };
+    const commitTags = async (next: string[]) => {
+      if (!tagPickerItem) return;
+      await writeNoteMeta(tagPickerItem.path, { tags: next as any });
+      await load();
+      window.dispatchEvent(new CustomEvent('file-changed', { detail: { path: tagPickerItem.path } }));
+      window.dispatchEvent(new CustomEvent('note-frontmatter-changed', { detail: { path: tagPickerItem.path } }));
+      invalidateTagCache();
+    };
 
-  const isActive = (it: EntryItem) =>
-  activeView?.kind === 'note' &&
-  (activeView.path || '').replace(/\\/g, '/') === it.path.replace(/\\/g, '/');
+    const isActive = (it: EntryItem) =>
+    activeView?.kind === 'note' &&
+    (activeView.path || '').replace(/\\/g, '/') === it.path.replace(/\\/g, '/');
 
-  return (
-    <div
+    return (
+      <div
       className="p-2 min-h-full"
       onContextMenu={(e) => {
         if (e.target === e.currentTarget) e.preventDefault();
       }}
-    >
-    {tagPickerItem && (
-      <TagPickerModal
+      >
+      {tagPickerItem && (
+        <TagPickerModal
         noteTitle={tagPickerItem.title || 'this entry'}
         initialTags={tagPickerItem.tags || []}
         allTags={allTags}
         onCommit={commitTags}
         onClose={() => setTagPickerItem(null)}
-      />
-    )}
+        />
+      )}
 
-    {dateTimePickerItem && (
-      <DateTimePickerModal
+      {dateTimePickerItem && (
+        <DateTimePickerModal
         initialIso={dateTimePickerItem.created ? new Date(dateTimePickerItem.created).toISOString() : new Date().toISOString()}
         title={dateTimePickerItem.title || "this entry"}
         onClose={() => setDateTimePickerItem(null)}
@@ -3352,219 +3352,219 @@ function EntriesTree({
             await load();
           } catch (e) { console.error("[entries-tree] change date failed:", e); }
         }}
-      />
-    )}
+        />
+      )}
 
-    {ctx && (
-      <div
+      {ctx && (
+        <div
         data-menu
         className="fixed z-50 bg-[var(--c-bg-panel,#1e2327)] bg-opacity-100 backdrop-blur-none border border-[var(--c-border,#2a3136)] rounded shadow-xl py-1 w-60"
         ref={(el) => flipIntoView(el, ctx.y)} style={{ top: ctx.y, left: ctx.x }}
         onClick={(e) => e.stopPropagation()}
         onContextMenu={(e) => e.preventDefault()}
-      >
-        <button
-          type="button"
-          onClick={() => { const n = ctx.item; setCtx(null); onOpenNote(category, { path: n.path, name: n.fileName }); }}
-          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
         >
-          <FileText size={13} /> <span>Open</span>
+        <button
+        type="button"
+        onClick={() => { const n = ctx.item; setCtx(null); onOpenNote(category, { path: n.path, name: n.fileName }); }}
+        className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
+        >
+        <FileText size={13} /> <span>Open</span>
         </button>
         <button
-          type="button"
-          onClick={() => { void renameEntry(ctx.item); }}
-          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
+        type="button"
+        onClick={() => { void renameEntry(ctx.item); }}
+        className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
         >
-          <Pencil size={13} /> <span>Rename</span>
+        <Pencil size={13} /> <span>Rename</span>
         </button>
         <button
-          type="button"
-          onClick={() => {
-            const W = 340;
-            const H = 460;
-            setIconPicker({
-              item: ctx.item,
-              top: Math.max(12, Math.min(ctx.y, window.innerHeight - H - 12)),
-              left: Math.max(12, Math.min(ctx.x, window.innerWidth - W - 12)),
-            });
-            setCtx(null);
-          }}
-          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
+        type="button"
+        onClick={() => {
+          const W = 340;
+          const H = 460;
+          setIconPicker({
+            item: ctx.item,
+            top: Math.max(12, Math.min(ctx.y, window.innerHeight - H - 12)),
+                        left: Math.max(12, Math.min(ctx.x, window.innerWidth - W - 12)),
+          });
+          setCtx(null);
+        }}
+        className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
         >
-          <Smile size={13} /> <span>Change icon</span>
+        <Smile size={13} /> <span>Change icon</span>
         </button>
         <button
-          type="button"
-          onClick={() => { setTagPickerItem(ctx.item); setCtx(null); }}
-          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
+        type="button"
+        onClick={() => { setTagPickerItem(ctx.item); setCtx(null); }}
+        className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2 border-b border-[#2a3136]"
         >
-          <Tag size={13} /> <span>Edit tags…</span>
+        <Tag size={13} /> <span>Edit tags…</span>
         </button>
         <button
-          type="button"
-          onClick={() => { void changeDate(ctx.item); }}
-          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
+        type="button"
+        onClick={() => { void changeDate(ctx.item); }}
+        className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
         >
-          <Calendar size={13} /> <span>Change date…</span>
+        <Calendar size={13} /> <span>Change date…</span>
         </button>
         <button
-          type="button"
-          onClick={async () => { const it = ctx.item; setCtx(null); await runExport([it.path], it.title || 'Entry', confirmAsync); }}
-          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
+        type="button"
+        onClick={async () => { const it = ctx.item; setCtx(null); await runExport([it.path], it.title || 'Entry', confirmAsync); }}
+        className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
         >
-          <Download size={13} /> <span>Export entry…</span>
+        <Download size={13} /> <span>Export entry…</span>
         </button>
         <button
-          type="button"
-          onClick={() => {
-            window.dispatchEvent(new CustomEvent('export-note-request', { detail: { path: ctx.item.path } }));
-            setCtx(null);
-          }}
-          className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
+        type="button"
+        onClick={() => {
+          window.dispatchEvent(new CustomEvent('export-note-request', { detail: { path: ctx.item.path } }));
+          setCtx(null);
+        }}
+        className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#2a3136] flex items-center space-x-2"
         >
-          <FileText size={13} /> <span>Export note…</span>
+        <FileText size={13} /> <span>Export note…</span>
         </button>
 
         <button
-          type="button"
-          onClick={() => { const it = ctx.item; setCtx(null); void remove(it); }}
-          className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2"
+        type="button"
+        onClick={() => { const it = ctx.item; setCtx(null); void remove(it); }}
+        className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#2a3136] flex items-center space-x-2"
         >
-          <Trash2 size={13} /> <span>Move to trash</span>
+        <Trash2 size={13} /> <span>Move to trash</span>
         </button>
-      </div>
-    )}
-
-    <div className="flex items-center justify-between px-1 py-1 mb-1 gap-1">
-    <button
-    onClick={() => onOpenEntries(category)}
-    className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs whitespace-nowrap transition-colors ${
-      activeView?.kind === 'entries'
-      ? 'bg-[#1e2327] text-gray-100'
-      : 'text-gray-400 hover:text-gray-100 hover:bg-[#1e2327]'
-    }`}
-    >
-    <FileText size={12} /> <span>All Entries</span>
-    </button>
-    <button
-    onClick={newEntry}
-    className="flex items-center gap-1 px-2 py-1 rounded text-xs bg-blue-600 hover:bg-blue-500 text-white"
-    >
-    <Plus size={12} /> <span>New Entry</span>
-    </button>
-    </div>
-
-    {items && items.length > 0 && allTags.length > 0 && (
-      <div className="flex items-center gap-1 px-1 py-1 mb-1">
-        <div className="relative flex-1" ref={tagMenuRef}>
-          <button
-            type="button"
-            onClick={() => setTagMenuOpen((o) => !o)}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-xs whitespace-nowrap transition-colors ${
-              tagFilter
-                ? 'bg-blue-600 text-white'
-                : 'text-gray-400 hover:text-gray-100 hover:bg-[#1e2327]'
-            }`}
-            title="Filter by tag"
-          >
-            <Tag size={12} />
-            <span className="truncate">{tagFilter ? `#${tagFilter}` : 'Filter by tag'}</span>
-            {tagFilter && (
-              <X
-                size={10}
-                className="ml-1 cursor-pointer hover:text-red-300"
-                onClick={(e) => { e.stopPropagation(); setTagFilter(null); }}
-              />
-            )}
-          </button>
-          {tagMenuOpen && (
-            <div data-menu className="absolute left-0 top-full mt-1 z-40 bg-[#1e2327] border border-[#2a3136] rounded-md shadow-xl py-1 w-56 max-h-72 overflow-y-auto">
-              {allTags.length === 0 ? (
-                <div className="px-3 py-2 text-[11px] text-gray-600 italic">No tags in these entries yet.</div>
-              ) : (
-                allTags.map((t) => (
-                  <button
-                    key={t}
-                    onClick={() => { setTagFilter(t); setTagMenuOpen(false); }}
-                    className={`w-full text-left px-3 py-1.5 text-sm hover:bg-[#2a3136] flex items-center gap-2 ${
-                      t === tagFilter ? 'text-blue-400' : 'text-gray-300'
-                    }`}
-                  >
-                    <Tag size={11} /> <span className="truncate">{t}</span>
-                  </button>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-    )}
-
-    {items === null && <div className="px-3 py-2 text-xs text-gray-600">Loading…</div>}
-    {items?.length === 0 && <div className="px-3 py-4 text-xs text-gray-600 text-center">No entries yet.</div>}
-    {tagFilter && items && items.length > 0 && items.filter(it => it.tags?.includes(tagFilter)).length === 0 && (
-      <div className="px-3 py-6 text-center">
-        <p className="text-xs text-gray-600 mb-2">No entries tagged <span className="text-gray-300">#{tagFilter}</span>.</p>
-        <button onClick={() => setTagFilter(null)} className="text-xs text-blue-400 hover:text-blue-300">Clear filter</button>
-      </div>
-    )}
-
-    {(items || []).filter(it => !tagFilter || it.tags?.includes(tagFilter)).map((it) => (
-      <div
-      key={it.path}
-      onClick={() => onOpenNote(category, { path: it.path, name: it.fileName })}
-      onContextMenu={(e) => handleContextMenu(e, it)}
-      className={`py-1.5 px-2 rounded cursor-pointer flex items-center gap-2 ${
-        isActive(it) ? 'bg-[#2a3136]' : 'hover:bg-[#1e2327]'
-      }`}
-      >
-      <span className="flex-shrink-0 text-sm leading-none">{it.icon || '📝'}</span>
-      <div className="flex-1 min-w-0">
-      <div className="text-sm truncate text-gray-200">{it.title || 'Untitled entry'}</div>
-      {it.date && (
-        <div className="text-[10px] text-gray-500 truncate">
-          {formatEntryDate(it.date)}
         </div>
       )}
+
+      <div className="flex items-center justify-between px-1 py-1 mb-1 gap-1">
+      <button
+      onClick={() => onOpenEntries(category)}
+      className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs whitespace-nowrap transition-colors ${
+        activeView?.kind === 'entries'
+        ? 'bg-[#1e2327] text-gray-100'
+        : 'text-gray-400 hover:text-gray-100 hover:bg-[#1e2327]'
+      }`}
+      >
+      <FileText size={12} /> <span>All Entries</span>
+      </button>
+      <button
+      onClick={newEntry}
+      className="flex items-center gap-1 px-2 py-1 rounded text-xs bg-blue-600 hover:bg-blue-500 text-white"
+      >
+      <Plus size={12} /> <span>New Entry</span>
+      </button>
       </div>
 
-      </div>
-    ))}
+      {items && items.length > 0 && allTags.length > 0 && (
+        <div className="flex items-center gap-1 px-1 py-1 mb-1">
+        <div className="relative flex-1" ref={tagMenuRef}>
+        <button
+        type="button"
+        onClick={() => setTagMenuOpen((o) => !o)}
+        className={`flex items-center gap-1 px-2 py-1 rounded text-xs whitespace-nowrap transition-colors ${
+          tagFilter
+          ? 'bg-blue-600 text-white'
+          : 'text-gray-400 hover:text-gray-100 hover:bg-[#1e2327]'
+        }`}
+        title="Filter by tag"
+        >
+        <Tag size={12} />
+        <span className="truncate">{tagFilter ? `#${tagFilter}` : 'Filter by tag'}</span>
+        {tagFilter && (
+          <X
+          size={10}
+          className="ml-1 cursor-pointer hover:text-red-300"
+          onClick={(e) => { e.stopPropagation(); setTagFilter(null); }}
+          />
+        )}
+        </button>
+        {tagMenuOpen && (
+          <div data-menu className="absolute left-0 top-full mt-1 z-40 bg-[#1e2327] border border-[#2a3136] rounded-md shadow-xl py-1 w-56 max-h-72 overflow-y-auto">
+          {allTags.length === 0 ? (
+            <div className="px-3 py-2 text-[11px] text-gray-600 italic">No tags in these entries yet.</div>
+          ) : (
+            allTags.map((t) => (
+              <button
+              key={t}
+              onClick={() => { setTagFilter(t); setTagMenuOpen(false); }}
+              className={`w-full text-left px-3 py-1.5 text-sm hover:bg-[#2a3136] flex items-center gap-2 ${
+                t === tagFilter ? 'text-blue-400' : 'text-gray-300'
+              }`}
+              >
+              <Tag size={11} /> <span className="truncate">{t}</span>
+              </button>
+            ))
+          )}
+          </div>
+        )}
+        </div>
+        </div>
+      )}
 
-    {iconPicker && createPortal(
-      <div
+      {items === null && <div className="px-3 py-2 text-xs text-gray-600">Loading…</div>}
+      {items?.length === 0 && <div className="px-3 py-4 text-xs text-gray-600 text-center">No entries yet.</div>}
+      {tagFilter && items && items.length > 0 && items.filter(it => it.tags?.includes(tagFilter)).length === 0 && (
+        <div className="px-3 py-6 text-center">
+        <p className="text-xs text-gray-600 mb-2">No entries tagged <span className="text-gray-300">#{tagFilter}</span>.</p>
+        <button onClick={() => setTagFilter(null)} className="text-xs text-blue-400 hover:text-blue-300">Clear filter</button>
+        </div>
+      )}
+
+      {(items || []).filter(it => !tagFilter || it.tags?.includes(tagFilter)).map((it) => (
+        <div
+        key={it.path}
+        onClick={() => onOpenNote(category, { path: it.path, name: it.fileName })}
+        onContextMenu={(e) => handleContextMenu(e, it)}
+        className={`py-1.5 px-2 rounded cursor-pointer flex items-center gap-2 ${
+          isActive(it) ? 'bg-[#2a3136]' : 'hover:bg-[#1e2327]'
+        }`}
+        >
+        <span className="flex-shrink-0 text-sm leading-none">{it.icon || '📝'}</span>
+        <div className="flex-1 min-w-0">
+        <div className="text-sm truncate text-gray-200">{it.title || 'Untitled entry'}</div>
+        {it.date && (
+          <div className="text-[10px] text-gray-500 truncate">
+          {formatEntryDate(it.date)}
+          </div>
+        )}
+        </div>
+
+        </div>
+      ))}
+
+      {iconPicker && createPortal(
+        <div
         ref={iconPickerRef}
         className="fixed z-[500] bg-[#1e2327] border border-[#2a3136] rounded-lg shadow-2xl overflow-hidden"
         style={{ top: iconPicker.top, left: iconPicker.left }}
-      >
+        >
         <div className="flex items-center justify-between px-3 py-2 border-b border-[#2a3136]">
-          <span className="text-xs text-gray-400 truncate">
-            Icon for <span className="text-gray-200">{iconPicker.item.title || "this entry"}</span>
-          </span>
-          <button
-            onClick={() => setIconPicker(null)}
-            className="text-gray-500 hover:text-gray-300 p-0.5"
-          >
-            <X size={12} />
-          </button>
+        <span className="text-xs text-gray-400 truncate">
+        Icon for <span className="text-gray-200">{iconPicker.item.title || "this entry"}</span>
+        </span>
+        <button
+        onClick={() => setIconPicker(null)}
+        className="text-gray-500 hover:text-gray-300 p-0.5"
+        >
+        <X size={12} />
+        </button>
         </div>
         <EmojiPicker
-          theme={Theme.DARK}
-          emojiStyle={EmojiStyle.NATIVE}
-          onEmojiClick={(d) => applyIcon(d.emoji)}
-          width={320}
-          height={360}
-          previewConfig={{ showPreview: false }}
+        theme={Theme.DARK}
+        emojiStyle={EmojiStyle.NATIVE}
+        onEmojiClick={(d) => applyIcon(d.emoji)}
+        width={320}
+        height={360}
+        previewConfig={{ showPreview: false }}
         />
         <button
-          onClick={() => applyIcon('')}
-          className="w-full text-left text-xs text-gray-500 hover:text-red-400 hover:bg-[#2a3136] px-3 py-2 border-t border-[#2a3136]"
+        onClick={() => applyIcon('')}
+        className="w-full text-left text-xs text-gray-500 hover:text-red-400 hover:bg-[#2a3136] px-3 py-2 border-t border-[#2a3136]"
         >
-          Remove icon
+        Remove icon
         </button>
-      </div>,
-      document.body
-    )}
-    </div>
-  );
+        </div>,
+        document.body
+      )}
+      </div>
+    );
 }

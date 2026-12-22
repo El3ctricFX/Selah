@@ -176,6 +176,9 @@ export interface NoteBodyHandle {
   flush: () => Promise<void>;
   dispose: () => void;
   rearm: () => void;
+  addTopic: (title: string) => string;
+  renameTopic: (id: string, title: string) => void;
+  removeTopic: (id: string, withNotes: boolean) => void;
 }
 
 type NoteEntry = {
@@ -327,12 +330,12 @@ async function collectNoteFiles(
         out.push({
           path: full,
           name: e.name.replace(/\.selah$/, ""),
-          title,
-          icon,
-          tags,
-          folderLabel,
-          categoryName,
-          date: dateLabel,
+                 title,
+                 icon,
+                 tags,
+                 folderLabel,
+                 categoryName,
+                 date: dateLabel,
         });
       }
     }
@@ -823,7 +826,7 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
     const pasteMenuRef = useRef<HTMLDivElement>(null);
 
     const [spellSuggestions, setSpellSuggestions] =
-      useState<SpellSuggestionsState | null>(null);
+    useState<SpellSuggestionsState | null>(null);
     const spellTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const spellRunRef = useRef(0);
 
@@ -901,14 +904,14 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
         BlockNoteSchema.create().extend({
           blockSpecs: {
             callout: createCallout(),
-            bookmark: createBookmark(),
-            video: createVideo(),
-            audio: createAudio(),
-            scripture: createScripture(),
-            attachment: createAttachment(),
-            dmarchive: createDmArchive(),
-            imagegallery: createImageGallery(),
-            ...getPluginBlockSpecs(), // <--- Loads custom blocks from plugins!
+                                        bookmark: createBookmark(),
+                                        video: createVideo(),
+                                        audio: createAudio(),
+                                        scripture: createScripture(),
+                                        attachment: createAttachment(),
+                                        dmarchive: createDmArchive(),
+                                        imagegallery: createImageGallery(),
+                                        ...getPluginBlockSpecs(), // <--- Loads custom blocks from plugins!
           },
         })
       ),
@@ -1165,8 +1168,8 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
     const insertBlocksSmart = useCallback(
       (
         blocksToInsert: any[],
-       explicitRefId?: string | null,
-       explicitPlacement?: "before" | "after" | "nested"
+        explicitRefId?: string | null,
+        explicitPlacement?: "before" | "after" | "nested"
       ): any[] => {
         if (!editor || blocksToInsert.length === 0) return [];
         try {
@@ -1770,16 +1773,16 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
         const W = 232;
         setImageMenu({
           x: Math.min(e.clientX, window.innerWidth - W - 8),
-          y: e.clientY,
-          blockId,
-          url: img.src,
-          originalUrl,
-          lastCrop,
-          lastRotation,
-          caption,
-          textAlignment,
-          previewWidth,
-          mode: "main",
+                     y: e.clientY,
+                     blockId,
+                     url: img.src,
+                     originalUrl,
+                     lastCrop,
+                     lastRotation,
+                     caption,
+                     textAlignment,
+                     previewWidth,
+                     mode: "main",
         });
       };
 
@@ -2432,7 +2435,7 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
           const mr = menuEl.getBoundingClientRect();
           const probe = document.elementFromPoint(mr.right + 30, mr.top + mr.height / 2) as HTMLElement | null;
           const blockId =
-            (probe?.closest(".bn-block-outer") as HTMLElement | null)?.getAttribute("data-id") || null;
+          (probe?.closest(".bn-block-outer") as HTMLElement | null)?.getAttribute("data-id") || null;
 
           let idsToDrag: string[] = [];
           if (blockId && selectedRef.current.length > 1 && selectedRef.current.includes(blockId)) {
@@ -2914,8 +2917,8 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
 
     const copySelectedBlocks = async () => {
       const blocks = selectedRef.current
-        .map((id) => editor.getBlock(id))
-        .filter(Boolean) as any[];
+      .map((id) => editor.getBlock(id))
+      .filter(Boolean) as any[];
       try {
         await navigator.clipboard.writeText(await editor.blocksToMarkdownLossy(blocks));
       } catch (err) {
@@ -3069,8 +3072,8 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
         if (!tiptap?.state?.doc) return;
         try {
           const ignored = Array.isArray(frontmatterRef.current.spellIgnore)
-            ? (frontmatterRef.current.spellIgnore as string[])
-            : [];
+          ? (frontmatterRef.current.spellIgnore as string[])
+          : [];
           const decos = await computeSpellDecorations(tiptap.state.doc, ignored);
           if (myRun !== spellRunRef.current) return;
           applySpellDecorations(tiptap.view, decos);
@@ -3766,7 +3769,7 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
 
           const withImgs = htmlImagesToAssetUrls(
             markdownImagesToAssetUrls(healAssetUrls(body, path), noteDirOf(path)),
-            noteDirOf(path)
+                                                 noteDirOf(path)
           );
           const withVideos = videoSrcsToAssetUrls(withImgs, noteDirOf(path));
           const withAudio = audioSrcsToAssetUrls(withVideos, noteDirOf(path));
@@ -4059,6 +4062,36 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
         disposedRef.current = false;
       },
       updateFrontmatter: updateFrontmatterDirect,
+      renameTopic: (id: string, title: string) => {
+        editor.updateBlock(id, { content: title });
+      },
+      // withNotes also deletes everything up to the next Heading 1.
+      removeTopic: (id: string, withNotes: boolean) => {
+        const doc: any[] = editor.document;
+        const start = doc.findIndex((b) => b.id === id);
+        if (start < 0) return;
+        if (!withNotes) {
+          // Removing a block also removes what is indented under it,
+          // so a heading with children becomes plain text instead.
+          if (doc[start].children?.length) editor.updateBlock(id, { type: "paragraph" });
+          else if (doc.length === 1) editor.replaceBlocks(doc, [{ type: "paragraph" }]);
+          else editor.removeBlocks([id]);
+          return;
+        }
+        let end = start + 1;
+        while (end < doc.length && !(doc[end].type === "heading" && doc[end].props.level === 1)) end++;
+        const gone = doc.slice(start, end);
+        if (gone.length === doc.length) editor.replaceBlocks(gone, [{ type: "paragraph" }]);
+        else editor.removeBlocks(gone);
+      },
+      // Appends a Heading 1 at the end of the note; used by Abba topics.
+      addTopic: (title: string) => {
+        const last = editor.document[editor.document.length - 1];
+        const [added] = editor.insertBlocks(
+          [{ type: "heading", props: { level: 1 }, content: title }, { type: "paragraph" }],
+          last, "after");
+        return added.id;
+      },
     }));
 
     // Register with the app-wide flusher so window-close saves us.
@@ -4089,7 +4122,7 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
       const handler = () => scheduleSpellcheck();
       window.addEventListener("spellcheck-changed", handler);
       return () =>
-        window.removeEventListener("spellcheck-changed", handler);
+      window.removeEventListener("spellcheck-changed", handler);
     }, [scheduleSpellcheck]);
 
     // Clean up the pending timer on unmount.
@@ -4364,9 +4397,9 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
       title: "Insert template",
       subtext: "Add one of your saved templates here",
       onItemClick: () => { void openTemplatePicker(); },
-      aliases: ["template", "templates", "preset"],
-      group: "Basic blocks",
-      icon: <span className="text-base">📋</span>,
+                                          aliases: ["template", "templates", "preset"],
+                                          group: "Basic blocks",
+                                          icon: <span className="text-base">📋</span>,
     });
 
     const insertTemplate = async (t: NoteTemplate) => {
@@ -4512,32 +4545,32 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
       () => ({
         title: "Upload file",
         subtext: "Archive any file (zip, html, pdf…) without embedding it",
-        onItemClick: async () => {
-          let refId: string | null = null;
-          try { refId = editor.getTextCursorPosition?.().block?.id ?? null; } catch {}
-          try {
-            const picked = await open({ multiple: true });
-            if (!picked) return;
-            const list = Array.isArray(picked) ? picked : [picked];
-            for (const src of list) {
-              if (typeof src !== "string") continue;
-              const dest = await saveFileToNoteAssets(path, src);
-              const fileName = src.split(/[/\\]/).pop() || "file";
-              insertBlocksSmart(
-                [{
-                  type: "attachment",
-                  props: { src: attachmentRel(dest, path), caption: "", fileName },
-                }],
-                refId
-              );
-            }
-          } catch (e) {
-            console.error("[attachment] picker failed:", e);
-          }
-        },
-        aliases: ["file", "attach", "attachment", "zip", "html", "archive", "upload", "pdf"],
-        group: "Basic blocks",
-        icon: <span className="text-base">📎</span>,
+             onItemClick: async () => {
+               let refId: string | null = null;
+               try { refId = editor.getTextCursorPosition?.().block?.id ?? null; } catch {}
+               try {
+                 const picked = await open({ multiple: true });
+                 if (!picked) return;
+                 const list = Array.isArray(picked) ? picked : [picked];
+                 for (const src of list) {
+                   if (typeof src !== "string") continue;
+                   const dest = await saveFileToNoteAssets(path, src);
+                   const fileName = src.split(/[/\\]/).pop() || "file";
+                   insertBlocksSmart(
+                     [{
+                       type: "attachment",
+                       props: { src: attachmentRel(dest, path), caption: "", fileName },
+                     }],
+                     refId
+                   );
+                 }
+               } catch (e) {
+                 console.error("[attachment] picker failed:", e);
+               }
+             },
+             aliases: ["file", "attach", "attachment", "zip", "html", "archive", "upload", "pdf"],
+             group: "Basic blocks",
+             icon: <span className="text-base">📎</span>,
       }),
       [editor, path, insertBlocksSmart]
     );
@@ -4650,7 +4683,7 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
         );
         const extra = [
           insertCallout(editor),
-          ...getPluginSlashItems(editor, insertBlocksSmart),
+                                      ...getPluginSlashItems(editor, insertBlocksSmart),
                                       insertDmArchiveMenuItem(),
                                       insertNoteLinkMenuItem(),
                                       insertImageMenuItem(),
@@ -4671,9 +4704,9 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
 
         // Force sort by group so identical group headers are rendered exactly once
         combinedItems.sort((a, b) => {
-            const groupA = a.group || "";
-            const groupB = b.group || "";
-            return groupA.localeCompare(groupB);
+          const groupA = a.group || "";
+          const groupB = b.group || "";
+          return groupA.localeCompare(groupB);
         });
 
         const itemsWithUniqueKeys = combinedItems.map(item => ({
@@ -4863,8 +4896,8 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
       .filter((n) => {
         const d = n.date ? new Date(n.date) : null;
         const dateStr = d && !isNaN(d.getTime())
-          ? d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }).toLowerCase()
-          : "";
+        ? d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }).toLowerCase()
+        : "";
         return (
           n.title.toLowerCase().includes(q) ||
           n.name.toLowerCase().includes(q) ||
@@ -4895,8 +4928,8 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
       return "file";
     })();
     const pendingMediaName = pendingImageAbs
-      ? pendingImageAbs.split(/[/\\]/).pop() || ""
-      : "";
+    ? pendingImageAbs.split(/[/\\]/).pop() || ""
+    : "";
 
     const pasteMenuCanEmbed = pasteMenu
     ? isReliablyEmbeddable(pasteMenu.url)
@@ -4945,18 +4978,18 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
             void updateFrontmatterDirect({ spellIgnore: next });
           }
         }}
-          onReplace={(replacement, from, to) => {
-            const tiptap: any = (editor as any)._tiptapEditor;
-            try {
-              tiptap
-                ?.chain()
-                .focus()
-                .insertContentAt({ from, to }, replacement)
-                .run();
-            } catch (e) {
-              console.error("[spellcheck] replace failed:", e);
-            }
-          }}
+        onReplace={(replacement, from, to) => {
+          const tiptap: any = (editor as any)._tiptapEditor;
+          try {
+            tiptap
+            ?.chain()
+            .focus()
+            .insertContentAt({ from, to }, replacement)
+            .run();
+          } catch (e) {
+            console.error("[spellcheck] replace failed:", e);
+          }
+        }}
         />
       )}
       <div
@@ -4966,163 +4999,163 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
       {/* ── Find & Replace UI ─────────────────────────────────────── */}
       {locked && (
         <div
-          data-no-marquee
-          className="absolute inset-0 z-[60] bg-[#0f1315] flex flex-col items-center justify-center gap-3 rounded-md"
+        data-no-marquee
+        className="absolute inset-0 z-[60] bg-[#0f1315] flex flex-col items-center justify-center gap-3 rounded-md"
         >
-          <Lock size={28} className="text-blue-400" />
-          <div className="text-sm text-gray-200 font-medium">This note is encrypted</div>
-          <input
-            autoFocus
-            type="password"
-            value={unlockPw}
-            onChange={(e) => { setUnlockPw(e.target.value); setUnlockErr(null); }}
-            onKeyDown={(e) => { if (e.key === "Enter") void tryUnlock(); }}
-            placeholder="Password"
-            className="w-64 bg-[#161a1d] border border-[#30363d] rounded px-3 py-2 text-sm text-gray-100 outline-none focus:ring-1 focus:ring-blue-500"
-          />
-          {unlockErr && <div className="text-xs text-red-400">{unlockErr}</div>}
-          <button
-            type="button"
-            onClick={() => void tryUnlock()}
-            disabled={unlockBusy || !unlockPw}
-            className="px-4 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white rounded font-medium"
-          >
-            {unlockBusy ? "Unlocking…" : "Unlock"}
-          </button>
+        <Lock size={28} className="text-blue-400" />
+        <div className="text-sm text-gray-200 font-medium">This note is encrypted</div>
+        <input
+        autoFocus
+        type="password"
+        value={unlockPw}
+        onChange={(e) => { setUnlockPw(e.target.value); setUnlockErr(null); }}
+        onKeyDown={(e) => { if (e.key === "Enter") void tryUnlock(); }}
+        placeholder="Password"
+        className="w-64 bg-[#161a1d] border border-[#30363d] rounded px-3 py-2 text-sm text-gray-100 outline-none focus:ring-1 focus:ring-blue-500"
+        />
+        {unlockErr && <div className="text-xs text-red-400">{unlockErr}</div>}
+        <button
+        type="button"
+        onClick={() => void tryUnlock()}
+        disabled={unlockBusy || !unlockPw}
+        className="px-4 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white rounded font-medium"
+        >
+        {unlockBusy ? "Unlocking…" : "Unlock"}
+        </button>
         </div>
       )}
 
       {locked && (
         <div
-          data-no-marquee
-          className="absolute inset-0 z-[60] bg-[#0f1315] flex flex-col items-center justify-center gap-3 rounded-md"
+        data-no-marquee
+        className="absolute inset-0 z-[60] bg-[#0f1315] flex flex-col items-center justify-center gap-3 rounded-md"
         >
-          <Lock size={28} className="text-blue-400" />
-          <div className="text-sm text-gray-200 font-medium">This note is encrypted</div>
-          <input
-            autoFocus
-            type="password"
-            value={unlockPw}
-            onChange={(e) => { setUnlockPw(e.target.value); setUnlockErr(null); }}
-            onKeyDown={(e) => { if (e.key === "Enter") void tryUnlock(); }}
-            placeholder="Password"
-            className="w-64 bg-[#161a1d] border border-[#30363d] rounded px-3 py-2 text-sm text-gray-100 outline-none focus:ring-1 focus:ring-blue-500"
-          />
-          {unlockErr && <div className="text-xs text-red-400">{unlockErr}</div>}
-          <button
-            type="button"
-            onClick={() => void tryUnlock()}
-            disabled={unlockBusy || !unlockPw}
-            className="px-4 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white rounded font-medium"
-          >
-            {unlockBusy ? "Unlocking…" : "Unlock"}
-          </button>
+        <Lock size={28} className="text-blue-400" />
+        <div className="text-sm text-gray-200 font-medium">This note is encrypted</div>
+        <input
+        autoFocus
+        type="password"
+        value={unlockPw}
+        onChange={(e) => { setUnlockPw(e.target.value); setUnlockErr(null); }}
+        onKeyDown={(e) => { if (e.key === "Enter") void tryUnlock(); }}
+        placeholder="Password"
+        className="w-64 bg-[#161a1d] border border-[#30363d] rounded px-3 py-2 text-sm text-gray-100 outline-none focus:ring-1 focus:ring-blue-500"
+        />
+        {unlockErr && <div className="text-xs text-red-400">{unlockErr}</div>}
+        <button
+        type="button"
+        onClick={() => void tryUnlock()}
+        disabled={unlockBusy || !unlockPw}
+        className="px-4 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white rounded font-medium"
+        >
+        {unlockBusy ? "Unlocking…" : "Unlock"}
+        </button>
         </div>
       )}
 
       {locked && (
         <div
-          data-no-marquee
-          className="absolute inset-0 z-[60] bg-[#0f1315] flex flex-col items-center justify-center gap-3 rounded-md"
+        data-no-marquee
+        className="absolute inset-0 z-[60] bg-[#0f1315] flex flex-col items-center justify-center gap-3 rounded-md"
         >
-          <Lock size={28} className="text-blue-400" />
-          <div className="text-sm text-gray-200 font-medium">This note is encrypted</div>
-          <input
-            autoFocus
-            type="password"
-            value={unlockPw}
-            onChange={(e) => { setUnlockPw(e.target.value); setUnlockErr(null); }}
-            onKeyDown={(e) => { if (e.key === "Enter") void tryUnlock(); }}
-            placeholder="Password"
-            className="w-64 bg-[#161a1d] border border-[#30363d] rounded px-3 py-2 text-sm text-gray-100 outline-none focus:ring-1 focus:ring-blue-500"
-          />
-          {unlockErr && <div className="text-xs text-red-400">{unlockErr}</div>}
-          <button
-            type="button"
-            onClick={() => void tryUnlock()}
-            disabled={unlockBusy || !unlockPw}
-            className="px-4 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white rounded font-medium"
-          >
-            {unlockBusy ? "Unlocking…" : "Unlock"}
-          </button>
+        <Lock size={28} className="text-blue-400" />
+        <div className="text-sm text-gray-200 font-medium">This note is encrypted</div>
+        <input
+        autoFocus
+        type="password"
+        value={unlockPw}
+        onChange={(e) => { setUnlockPw(e.target.value); setUnlockErr(null); }}
+        onKeyDown={(e) => { if (e.key === "Enter") void tryUnlock(); }}
+        placeholder="Password"
+        className="w-64 bg-[#161a1d] border border-[#30363d] rounded px-3 py-2 text-sm text-gray-100 outline-none focus:ring-1 focus:ring-blue-500"
+        />
+        {unlockErr && <div className="text-xs text-red-400">{unlockErr}</div>}
+        <button
+        type="button"
+        onClick={() => void tryUnlock()}
+        disabled={unlockBusy || !unlockPw}
+        className="px-4 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white rounded font-medium"
+        >
+        {unlockBusy ? "Unlocking…" : "Unlock"}
+        </button>
         </div>
       )}
 
       {findOpen && (
         <div className="fixed top-16 right-8 z-[600] bg-[#1e2327] border border-[#2a3136] rounded-lg shadow-2xl p-3 w-[340px] flex flex-col gap-2">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-xs font-medium text-gray-200">Find & Replace</span>
-            <button onClick={() => setFindOpen(false)} className="text-gray-500 hover:text-gray-300 p-0.5 cursor-pointer">
-              <X size={14} />
-            </button>
-          </div>
+        <div className="flex items-center justify-between mb-1">
+        <span className="text-xs font-medium text-gray-200">Find & Replace</span>
+        <button onClick={() => setFindOpen(false)} className="text-gray-500 hover:text-gray-300 p-0.5 cursor-pointer">
+        <X size={14} />
+        </button>
+        </div>
 
-          <div className="flex items-center gap-2">
-            <input
-              id="find-input"
-              type="text"
-              placeholder="Find…"
-              value={findText}
-              onChange={(e) => setFindText(e.target.value)}
-              className="flex-1 bg-[#0f1315] border border-[#30363d] rounded px-2 py-1 text-xs text-gray-200 outline-none focus:ring-1 focus:ring-blue-500"
-            />
-            <span className="text-[10px] text-gray-500 tabular-nums min-w-[40px] text-center">
-              {matches.length > 0 ? `${currentIndex + 1} of ${matches.length}` : "0 of 0"}
-            </span>
-            <div className="flex gap-1">
-              <button
-                onClick={() => {
-                  if (matches.length === 0) return;
-                  const prevIdx = (currentIndex - 1 + matches.length) % matches.length;
-                  setCurrentIndex(prevIdx);
-                  scrollToMatch(matches[prevIdx]);
-                }}
-                disabled={matches.length === 0}
-                className="p-1 text-gray-400 hover:text-gray-100 disabled:opacity-30 cursor-pointer"
-              >
-                <ChevronUp size={12} />
-              </button>
-              <button
-                onClick={() => {
-                  if (matches.length === 0) return;
-                  const nextIdx = (currentIndex + 1) % matches.length;
-                  setCurrentIndex(nextIdx);
-                  scrollToMatch(matches[nextIdx]);
-                }}
-                disabled={matches.length === 0}
-                className="p-1 text-gray-400 hover:text-gray-100 disabled:opacity-30 cursor-pointer"
-              >
-                <ChevronDown size={12} />
-              </button>
-            </div>
-          </div>
+        <div className="flex items-center gap-2">
+        <input
+        id="find-input"
+        type="text"
+        placeholder="Find…"
+        value={findText}
+        onChange={(e) => setFindText(e.target.value)}
+        className="flex-1 bg-[#0f1315] border border-[#30363d] rounded px-2 py-1 text-xs text-gray-200 outline-none focus:ring-1 focus:ring-blue-500"
+        />
+        <span className="text-[10px] text-gray-500 tabular-nums min-w-[40px] text-center">
+        {matches.length > 0 ? `${currentIndex + 1} of ${matches.length}` : "0 of 0"}
+        </span>
+        <div className="flex gap-1">
+        <button
+        onClick={() => {
+          if (matches.length === 0) return;
+          const prevIdx = (currentIndex - 1 + matches.length) % matches.length;
+          setCurrentIndex(prevIdx);
+          scrollToMatch(matches[prevIdx]);
+        }}
+        disabled={matches.length === 0}
+        className="p-1 text-gray-400 hover:text-gray-100 disabled:opacity-30 cursor-pointer"
+        >
+        <ChevronUp size={12} />
+        </button>
+        <button
+        onClick={() => {
+          if (matches.length === 0) return;
+          const nextIdx = (currentIndex + 1) % matches.length;
+          setCurrentIndex(nextIdx);
+          scrollToMatch(matches[nextIdx]);
+        }}
+        disabled={matches.length === 0}
+        className="p-1 text-gray-400 hover:text-gray-100 disabled:opacity-30 cursor-pointer"
+        >
+        <ChevronDown size={12} />
+        </button>
+        </div>
+        </div>
 
-          <div className="flex items-center gap-2">
-            <input
-              id="replace-input"
-              type="text"
-              placeholder="Replace with…"
-              value={replaceText}
-              onChange={(e) => setReplaceText(e.target.value)}
-              className="flex-1 bg-[#0f1315] border border-[#30363d] rounded px-2 py-1 text-xs text-gray-200 outline-none focus:ring-1 focus:ring-blue-500"
-            />
-            <div className="flex gap-1">
-              <button
-                onClick={replaceCurrent}
-                disabled={matches.length === 0}
-                className="px-2 py-1 text-xs bg-[#2a3136] hover:bg-[#30363d] disabled:opacity-30 rounded text-gray-200 cursor-pointer"
-              >
-                Replace
-              </button>
-              <button
-                onClick={replaceAll}
-                disabled={matches.length === 0}
-                className="px-2 py-1 text-xs bg-blue-600 hover:bg-blue-500 disabled:opacity-30 text-white rounded cursor-pointer"
-              >
-                All
-              </button>
-            </div>
-          </div>
+        <div className="flex items-center gap-2">
+        <input
+        id="replace-input"
+        type="text"
+        placeholder="Replace with…"
+        value={replaceText}
+        onChange={(e) => setReplaceText(e.target.value)}
+        className="flex-1 bg-[#0f1315] border border-[#30363d] rounded px-2 py-1 text-xs text-gray-200 outline-none focus:ring-1 focus:ring-blue-500"
+        />
+        <div className="flex gap-1">
+        <button
+        onClick={replaceCurrent}
+        disabled={matches.length === 0}
+        className="px-2 py-1 text-xs bg-[#2a3136] hover:bg-[#30363d] disabled:opacity-30 rounded text-gray-200 cursor-pointer"
+        >
+        Replace
+        </button>
+        <button
+        onClick={replaceAll}
+        disabled={matches.length === 0}
+        className="px-2 py-1 text-xs bg-blue-600 hover:bg-blue-500 disabled:opacity-30 text-white rounded cursor-pointer"
+        >
+        All
+        </button>
+        </div>
+        </div>
         </div>
       )}
 
@@ -5134,30 +5167,30 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
       onChange={handleContentChange}
       >
       <FormattingToolbarController
-        formattingToolbar={() => (
-          <FormattingToolbar>
-            <BlockTypeSelect key="blockTypeSelect" />
-            <BasicTextStyleButton basicTextStyle="bold" key="boldStyleButton" />
-            <BasicTextStyleButton basicTextStyle="italic" key="italicStyleButton" />
-            <BasicTextStyleButton basicTextStyle="underline" key="underlineStyleButton" />
-            <BasicTextStyleButton basicTextStyle="strike" key="strikeStyleButton" />
-            {/* The original color picker (for individual letters) */}
-            <ColorStyleButton key="colorStyleButton" />
+      formattingToolbar={() => (
+        <FormattingToolbar>
+        <BlockTypeSelect key="blockTypeSelect" />
+        <BasicTextStyleButton basicTextStyle="bold" key="boldStyleButton" />
+        <BasicTextStyleButton basicTextStyle="italic" key="italicStyleButton" />
+        <BasicTextStyleButton basicTextStyle="underline" key="underlineStyleButton" />
+        <BasicTextStyleButton basicTextStyle="strike" key="strikeStyleButton" />
+        {/* The original color picker (for individual letters) */}
+        <ColorStyleButton key="colorStyleButton" />
 
-            {/* Text alignment — applies to whatever block(s) are selected.
-                This is what was missing, and it's shared by every editor
-                (Journal, Notes, Entries, Abba) because they all render
-                NoteBody. */}
-            <TextAlignButton textAlignment="left" key="alignLeft" />
-            <TextAlignButton textAlignment="center" key="alignCenter" />
-            <TextAlignButton textAlignment="right" key="alignRight" />
-            <TextAlignButton textAlignment="justify" key="alignJustify" />
+        {/* Text alignment — applies to whatever block(s) are selected.
+          This is what was missing, and it's shared by every editor
+          (Journal, Notes, Entries, Abba) because they all render
+          NoteBody. */}
+          <TextAlignButton textAlignment="left" key="alignLeft" />
+          <TextAlignButton textAlignment="center" key="alignCenter" />
+          <TextAlignButton textAlignment="right" key="alignRight" />
+          <TextAlignButton textAlignment="justify" key="alignJustify" />
 
-            <CreateLinkButton key="createLinkButton" />
-            <NestBlockButton key="nestBlockButton" />
-            <UnnestBlockButton key="unnestBlockButton" />
+          <CreateLinkButton key="createLinkButton" />
+          <NestBlockButton key="nestBlockButton" />
+          <UnnestBlockButton key="unnestBlockButton" />
           </FormattingToolbar>
-        )}
+      )}
       />
       <SuggestionMenuController
       triggerCharacter="/"
@@ -5691,12 +5724,12 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
           </span>
           <span className="flex-1 min-w-0">
           <span className="block truncate">
-            {n.title}
-            {n.name !== n.title && /^[A-Z][a-z]+ \d{1,2}, \d{4}$/.test(n.name) && (
-              <span className="ml-2 text-[10px] text-gray-500 font-normal">
-                ({n.name})
-              </span>
-            )}
+          {n.title}
+          {n.name !== n.title && /^[A-Z][a-z]+ \d{1,2}, \d{4}$/.test(n.name) && (
+            <span className="ml-2 text-[10px] text-gray-500 font-normal">
+            ({n.name})
+            </span>
+          )}
           </span>
           {(n.categoryName || n.folderLabel || n.date) && (
             <span className="block text-[10px] text-gray-500 truncate">
@@ -5734,87 +5767,87 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
         {pendingMediaKind === "audio"
           ? "Delete this audio file?"
           : pendingMediaKind === "image"
-            ? "Delete this image?"
-            : "Delete this file?"}
-        </span>
-        <button
-        onClick={() => resolveImageDelete("cancel")}
-        className="ml-auto text-gray-500 hover:text-gray-300 cursor-pointer p-0.5"
-        title="Cancel"
-        >
-        <X size={14} />
-        </button>
-        </div>
+          ? "Delete this image?"
+          : "Delete this file?"}
+          </span>
+          <button
+          onClick={() => resolveImageDelete("cancel")}
+          className="ml-auto text-gray-500 hover:text-gray-300 cursor-pointer p-0.5"
+          title="Cancel"
+          >
+          <X size={14} />
+          </button>
+          </div>
 
-        <div className="p-4">
-        <div className="w-full h-44 bg-[#0f1315] rounded-md overflow-hidden flex items-center justify-center mb-4 px-4">
-        {pendingMediaKind === "image" ? (
-          <img
+          <div className="p-4">
+          <div className="w-full h-44 bg-[#0f1315] rounded-md overflow-hidden flex items-center justify-center mb-4 px-4">
+          {pendingMediaKind === "image" ? (
+            <img
             src={pendingImageUrl}
             alt=""
             className="max-w-full max-h-full object-contain"
             onError={(e) => {
               (e.currentTarget as HTMLImageElement).style.display = "none";
             }}
-          />
-        ) : (
-          <div className="flex flex-col items-center gap-3 text-gray-400 text-center min-w-0">
+            />
+          ) : (
+            <div className="flex flex-col items-center gap-3 text-gray-400 text-center min-w-0">
             {pendingMediaKind === "audio" ? (
               <Music size={36} className="opacity-60 flex-shrink-0" />
             ) : (
               <FileText size={36} className="opacity-60 flex-shrink-0" />
             )}
             <span className="text-xs font-mono break-all leading-relaxed">
-              {pendingMediaName ||
-                (pendingMediaKind === "audio" ? "Audio file" : "File")}
-            </span>
-          </div>
-        )}
-        </div>
-
-        {pendingImageDelete.length > 1 && (
-          <p className="text-[11px] text-gray-500 mb-2">
-          1 of {pendingImageDelete.length} pending
-          </p>
-        )}
-
-        <p className="text-xs text-gray-400 leading-relaxed">
-        {pendingMediaKind === "audio"
-          ? "The audio file was removed from this note."
-          : pendingMediaKind === "image"
-            ? "The image was removed from this note."
-            : "The file was removed from this note."}
-        {canDeleteFromDisk
-          ? " Do you also want to delete the file from disk?"
-          : " This file isn't stored in this note's folder, so it can only be removed from the note."}
-          </p>
-
-          <div className="flex flex-col gap-2 mt-4">
-          <button
-          onClick={() => resolveImageDelete("cancel")}
-          className="w-full text-xs px-3 py-2 rounded text-gray-300 hover:text-gray-100 hover:bg-[#2a3136] border border-[#2a3136] transition-colors cursor-pointer"
-          >
-          Cancel — keep file in note
-          </button>
-          <button
-          onClick={() => resolveImageDelete("note-only")}
-          className="w-full text-xs px-3 py-2 rounded bg-[#2a3136] hover:bg-[#30363d] text-gray-100 transition-colors cursor-pointer"
-          >
-          Remove from note, keep file
-          </button>
-          {canDeleteFromDisk && (
-            <button
-            onClick={() => resolveImageDelete("note-and-disk")}
-            className="w-full flex items-center justify-center gap-1.5 text-xs px-3 py-2 rounded bg-red-600/90 hover:bg-red-500 text-white transition-colors cursor-pointer"
-            >
-            <Trash2 size={12} />
-            Remove from note &amp; move file to trash
-            </button>
+            {pendingMediaName ||
+              (pendingMediaKind === "audio" ? "Audio file" : "File")}
+              </span>
+              </div>
           )}
           </div>
-          </div>
-          </div>
-          </div>
+
+          {pendingImageDelete.length > 1 && (
+            <p className="text-[11px] text-gray-500 mb-2">
+            1 of {pendingImageDelete.length} pending
+            </p>
+          )}
+
+          <p className="text-xs text-gray-400 leading-relaxed">
+          {pendingMediaKind === "audio"
+            ? "The audio file was removed from this note."
+            : pendingMediaKind === "image"
+            ? "The image was removed from this note."
+            : "The file was removed from this note."}
+            {canDeleteFromDisk
+              ? " Do you also want to delete the file from disk?"
+              : " This file isn't stored in this note's folder, so it can only be removed from the note."}
+              </p>
+
+              <div className="flex flex-col gap-2 mt-4">
+              <button
+              onClick={() => resolveImageDelete("cancel")}
+              className="w-full text-xs px-3 py-2 rounded text-gray-300 hover:text-gray-100 hover:bg-[#2a3136] border border-[#2a3136] transition-colors cursor-pointer"
+              >
+              Cancel — keep file in note
+              </button>
+              <button
+              onClick={() => resolveImageDelete("note-only")}
+              className="w-full text-xs px-3 py-2 rounded bg-[#2a3136] hover:bg-[#30363d] text-gray-100 transition-colors cursor-pointer"
+              >
+              Remove from note, keep file
+              </button>
+              {canDeleteFromDisk && (
+                <button
+                onClick={() => resolveImageDelete("note-and-disk")}
+                className="w-full flex items-center justify-center gap-1.5 text-xs px-3 py-2 rounded bg-red-600/90 hover:bg-red-500 text-white transition-colors cursor-pointer"
+                >
+                <Trash2 size={12} />
+                Remove from note &amp; move file to trash
+                </button>
+              )}
+              </div>
+              </div>
+              </div>
+              </div>
       )}
       </div>
       {editingImage && (
