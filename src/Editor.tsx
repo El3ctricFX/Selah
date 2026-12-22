@@ -161,6 +161,21 @@ export default function Editor({
   const mode = noteLocked ? ("read" as const) : rawMode;
   const { modal, confirmAsync } = useModal();
   const noteBodyRef = useRef<NoteBodyHandle>(null);
+  const coverSaveRef = useRef<{ key: string; body: NoteBodyHandle; patch: Record<string, any>; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const saveCoverStyle = (patch: Record<string, any>) => {
+    const body = noteBodyRef.current;
+    if (!body) return;
+    const key = activeNote.path;
+    const prev = coverSaveRef.current;
+    if (prev) clearTimeout(prev.timer);
+    if (prev && prev.key !== key) void prev.body.updateFrontmatter(prev.patch);
+    const merged = prev?.key === key ? { ...prev.patch, ...patch } : patch;
+    const timer = setTimeout(() => {
+      coverSaveRef.current = null;
+      void body.updateFrontmatter(merged);
+    }, 300);
+    coverSaveRef.current = { key, body, patch: merged, timer };
+  };
 
   const [icon, setIcon] = useState("");
   const [showHeaderIcon, setShowHeaderIcon] = useState(true);
@@ -183,7 +198,7 @@ export default function Editor({
   const [coverFeather, setCoverFeather] = useState(0);
   const [coverTextShadow, setCoverTextShadow] = useState(true);
   const [coverReady, setCoverReady] = useState(false);
-const [coverNat, setCoverNat] = useState<{ w: number; h: number } | null>(null);
+const [, setCoverNat] = useState<{ w: number; h: number } | null>(null);
 const [coverHeight, setCoverHeight] = useState(224);
 const [coverWidth, setCoverWidth] = useState(100);
 const [coverFeatherMode, setCoverFeatherMode] = useState("all");
@@ -778,7 +793,7 @@ if (patch.featherMode !== undefined) setCoverFeatherMode(patch.featherMode);
 if (patch.height !== undefined) fm.coverHeight = patch.height;
 if (patch.width !== undefined) fm.coverWidth = patch.width;
 if (patch.featherMode !== undefined) fm.coverFeatherMode = patch.featherMode;
-    noteBodyRef.current?.updateFrontmatter(fm);
+    saveCoverStyle(fm);
   };
 
   const updateCoverOverlay = (patch: { color?: string; opacity?: number }) => {
@@ -1440,14 +1455,14 @@ const iconPickerPopup = iconPickerOpen ? (() => {
                     key={`${resolvedCoverUrl}-${coverReady}`}
                     className="absolute"
                     style={{
-                      inset: 0,
+                      inset: -coverBlur * 2,
                       ...coverBackground,
                       ...exactCoverStyle,
                       opacity: coverType === "image"
                         ? (coverReady ? coverOpacity / 100 : 0)
                         : coverOpacity / 100,
                       transition: coverType === "image" ? "opacity 180ms ease-out" : undefined,
-                      filter: coverBlur > 0 ? `url(#${blurFilterId})` : undefined,
+                      filter: coverBlur > 0 ? `blur(${coverBlur}px)` : undefined,
                     }}
                   />
                   {coverOverlayOpacity > 0 && (

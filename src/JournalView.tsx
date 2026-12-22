@@ -895,7 +895,7 @@ export default function JournalView({
       if (patch.height !== undefined) fm.coverHeight = patch.height;
       if (patch.width !== undefined) fm.coverWidth = patch.width;
       if (patch.featherMode !== undefined) fm.coverFeatherMode = patch.featherMode;
-      noteBodyRef.current?.updateFrontmatter(fm);
+      saveCoverStyle(fm);
     };
     const updateCoverOverlay = (patch: { color?: string; opacity?: number }) => {
       if (patch.color !== undefined) setCoverOverlayColor(patch.color);
@@ -2123,7 +2123,7 @@ export default function JournalView({
           )}
           <div className="text-[10px] uppercase tracking-wider text-gray-500 pt-1">Style</div>
           <SliderRow label="Opacity" value={coverOpacity} min={0} max={100} unit="%" defaultValue={100} onChange={(v) => updateCoverStyle({ opacity: v })} />
-          <SliderRow label="Blur" value={coverBlur} min={0} max={20} unit="px" defaultValue={0} onChange={(v) => updateCoverStyle({ blur: v })} />
+          <SliderRow label="Blur" value={coverBlur} min={0} max={40} unit="px" defaultValue={0} onChange={(v) => updateCoverStyle({ blur: v })} />
           <SliderRow label="Corner radius" value={coverRadius} min={0} max={60} unit="px" defaultValue={0} onChange={(v) => updateCoverStyle({ radius: v })} />
           <SliderRow label="Edge feather" value={coverFeather} min={0} max={40} unit="%" defaultValue={0} onChange={(v) => updateCoverStyle({ feather: v })} />
           <div>
