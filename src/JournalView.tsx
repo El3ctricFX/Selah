@@ -207,6 +207,21 @@ export default function JournalView({
   paneActiveRef.current = paneActive;
   const { modal, confirmAsync } = useModal();
   const noteBodyRef = useRef<NoteBodyHandle>(null);
+const coverSaveRef = useRef<{ key: string; body: NoteBodyHandle; patch: Record<string, any>; timer: ReturnType<typeof setTimeout> } | null>(null);
+const saveCoverStyle = (patch: Record<string, any>) => {
+  const body = noteBodyRef.current;
+  if (!body || !currentPath) return;
+  const key = currentPath;
+  const prev = coverSaveRef.current;
+  if (prev) clearTimeout(prev.timer);
+  if (prev && prev.key !== key) void prev.body.updateFrontmatter(prev.patch);
+  const merged = prev?.key === key ? { ...prev.patch, ...patch } : patch;
+  const timer = setTimeout(() => {
+    coverSaveRef.current = null;
+    void body.updateFrontmatter(merged);
+  }, 300);
+  coverSaveRef.current = { key, body, patch: merged, timer };
+};
   const [topicSlot, setTopicSlot] = useState<HTMLDivElement | null>(null);
 
   const [icon, setIcon] = useState("");

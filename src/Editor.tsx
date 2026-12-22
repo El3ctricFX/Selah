@@ -198,7 +198,7 @@ export default function Editor({
   const [coverFeather, setCoverFeather] = useState(0);
   const [coverTextShadow, setCoverTextShadow] = useState(true);
   const [coverReady, setCoverReady] = useState(false);
-const [, setCoverNat] = useState<{ w: number; h: number } | null>(null);
+const [coverNat, setCoverNat] = useState<{ w: number; h: number } | null>(null);
 const [coverHeight, setCoverHeight] = useState(224);
 const [coverWidth, setCoverWidth] = useState(100);
 const [coverFeatherMode, setCoverFeatherMode] = useState("all");
