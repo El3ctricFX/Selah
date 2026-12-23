@@ -246,7 +246,7 @@ const saveCoverStyle = (patch: Record<string, any>) => {
   const [coverFeather, setCoverFeather] = useState(0);
   const [coverTextShadow, setCoverTextShadow] = useState(true);
   const [coverReady, setCoverReady] = useState(false);
-  const [coverNat, setCoverNat] = useState<{ w: number; h: number } | null>(null);
+
   const [coverHeight, setCoverHeight] = useState(224);
   const [coverWidth, setCoverWidth] = useState(100);
   const [coverFeatherMode, setCoverFeatherMode] = useState("all");
@@ -374,9 +374,7 @@ const saveCoverStyle = (patch: Record<string, any>) => {
     img.src = resolvedCoverUrl;
     const done = () => {
       if (cancelled) return;
-      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-        setCoverNat({ w: img.naturalWidth, h: img.naturalHeight });
-      }
+
       setCoverReady(true);
     };
     if (typeof img.decode === "function") {
@@ -541,23 +539,15 @@ const saveCoverStyle = (patch: Record<string, any>) => {
   }, [pickerResizing]);
 
   useLayoutEffect(() => {
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("2d");
-    if (context) {
-      // text-4xl is 36px, font-bold is 700 weight
-      const weight = "700";
-      const size = "36px";
-      // Canvas doesn't understand "inherit", so we give it a real fallback
-      const actualFont = fontStack === "inherit" ? "ui-sans-serif, system-ui, sans-serif" : fontStack;
-      const font = `${titleFont === "italic" ? "italic " : ""}${weight} ${size} ${actualFont}`;
-      context.font = font;
-      const text = title || "Untitled Note";
-      const metrics = context.measureText(text);
-
-      // Subtract for tracking-tight (-0.025em) and add for px-2 padding
-      const trackingOffset = text.length * (36 * 0.025);
-      setTitleTextWidth(metrics.width - trackingOffset + 16);
-    }
+    const span = document.createElement("span");
+    span.className = "font-sans text-4xl font-bold tracking-tight px-2";
+    span.style.cssText = "position:absolute;visibility:hidden;white-space:pre;";
+    if (fontStack !== "inherit") span.style.fontFamily = fontStack;
+    if (titleFont === "italic") span.style.fontStyle = "italic";
+    span.textContent = title || "Add a title…";
+    document.body.appendChild(span);
+    setTitleTextWidth(span.offsetWidth);
+    span.remove();
   }, [title, fontStack, titleFont]);
 
   useEffect(() => {
@@ -1028,7 +1018,7 @@ const saveCoverStyle = (patch: Record<string, any>) => {
       return {};
     }, [coverType, coverValue, resolvedCoverUrl, coverPosX, coverPosY]);
 
-    const blurFilterId = useMemo(() => `cover-blur-${Math.random().toString(36).slice(2, 10)}`, []);
+
 
     const featherF = coverFeather;
     const hMask: React.CSSProperties =
@@ -1055,16 +1045,7 @@ const saveCoverStyle = (patch: Record<string, any>) => {
       return {};
     })();
 
-    const exactCoverStyle: React.CSSProperties =
-    coverType === "image" && coverBlur > 0 && coverNat
-    ? (() => {
-      const r = coverNat.w / coverNat.h;
-      return {
-        backgroundSize: `max(100cqw, 100cqh * ${r}) auto`,
-       backgroundPosition: `calc((100cqw - max(100cqw, 100cqh * ${r})) * ${coverPosX / 100}) calc((100cqh - max(100cqw / ${r}, 100cqh)) * ${coverPosY / 100})`,
-      };
-    })()
-    : {};
+
 
     const iconPickerPopup = iconPickerOpen ? (() => {
       const W = 320;
@@ -1278,15 +1259,7 @@ const saveCoverStyle = (patch: Record<string, any>) => {
 
     return (
       <div className="w-full h-full flex flex-col overflow-hidden bg-[#0f1315]">
-      {coverBlur > 0 && (
-        <svg width="0" height="0" style={{ position: "absolute", pointerEvents: "none" }} aria-hidden="true">
-        <defs>
-        <filter id={blurFilterId} x="-50%" y="-50%" width="200%" height="200%" colorInterpolationFilters="sRGB">
-        <feGaussianBlur stdDeviation={coverBlur} edgeMode="duplicate" />
-        </filter>
-        </defs>
-        </svg>
-      )}
+
       {modal}
       {encModal && (
         <PasswordModal
@@ -1625,14 +1598,13 @@ const saveCoverStyle = (patch: Record<string, any>) => {
               key={`${resolvedCoverUrl}-${coverReady}`}
               className="absolute"
               style={{
-                inset: 0,
+                inset: -coverBlur * 2,
                 ...coverBackground,
-                ...exactCoverStyle,
                 opacity: coverType === "image"
                 ? (coverReady ? coverOpacity / 100 : 0)
                 : coverOpacity / 100,
                 transition: coverType === "image" ? "opacity 180ms ease-out" : undefined,
-                filter: coverBlur > 0 ? `url(#${blurFilterId})` : undefined,
+                filter: coverBlur > 0 ? `blur(${coverBlur}px)` : undefined,
               }}
               />
               {coverOverlayOpacity > 0 && (

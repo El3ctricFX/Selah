@@ -555,23 +555,15 @@ setCoverFeatherMode((frontmatter.coverFeatherMode as string) || "all");
   }, [pickerResizing]);
 
   useLayoutEffect(() => {
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("2d");
-    if (context) {
-      // text-4xl is 36px, font-bold is 700 weight
-      const weight = "700";
-      const size = "36px";
-      // Canvas doesn't understand "inherit", so we give it a real fallback
-      const actualFont = fontStack === "inherit" ? "ui-sans-serif, system-ui, sans-serif" : fontStack;
-      const font = `${titleFont === "italic" ? "italic " : ""}${weight} ${size} ${actualFont}`;
-      context.font = font;
-      const text = title || (entryMode ? "Untitled entry" : "Untitled Note");
-      const metrics = context.measureText(text);
-
-      // Subtract for tracking-tight (-0.025em) and add for px-2 padding
-      const trackingOffset = text.length * (36 * 0.025);
-      setTitleTextWidth(metrics.width - trackingOffset + 16);
-    }
+    const span = document.createElement("span");
+    span.className = "font-sans text-4xl font-bold tracking-tight px-2";
+    span.style.cssText = "position:absolute;visibility:hidden;white-space:pre;";
+    if (fontStack !== "inherit") span.style.fontFamily = fontStack;
+    if (titleFont === "italic") span.style.fontStyle = "italic";
+    span.textContent = title || (entryMode ? "Untitled entry" : "Untitled Note");
+    document.body.appendChild(span);
+    setTitleTextWidth(span.offsetWidth);
+    span.remove();
   }, [title, fontStack, titleFont, entryMode]);
 
   useEffect(() => {
