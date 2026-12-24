@@ -376,10 +376,6 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
     const [plan, setPlan] = useState<ImportPlan | null>(null);
     const [importIssues, setImportIssues] = useState<ImportedLinkIssue[] | null>(null);
     const [lastImportedPaths, setLastImportedPaths] = useState<string[]>([]);
-    const [fixingIssue, setFixingIssue] = useState<string | null>(null);
-    const [issueInputs, setIssueInputs] = useState<Record<string, string>>({});
-    const [issueSnippets, setIssueSnippets] = useState<Record<string, { lines: string[]; rawLines: string[] }>>({});
-    const [reviewingIssue, setReviewingIssue] = useState<string | null>(null);
 
     // link picker for missing-note refs & import link issues
     const [linkPick, setLinkPick] = useState<{
@@ -417,42 +413,6 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
         return () => document.removeEventListener("keydown", onKey);
     }, [linkPick]);
 
-    useEffect(() => {
-        if (!importIssues || importIssues.length === 0) {
-            setIssueSnippets({});
-            return;
-        }
-        let cancelled = false;
-        (async () => {
-            const next: Record<string, { lines: string[]; rawLines: string[] }> = {};
-            for (let idx = 0; idx < importIssues.length; idx++) {
-                const issue = importIssues[idx];
-                const key = `${issue.notePath}-${issue.target}-${idx}`;
-                try {
-                    const text = await readTextFile(issue.notePath);
-                    const allLines = text.split(/\r?\n/);
-                    const targetEsc = escapeRegExp(issue.target);
-                    const targetRe = new RegExp(`\\[\\[<?${targetEsc}(\\\\?\\|[^\\]]*)?>?\\]\\]`, "i");
-                    let matched = allLines.filter(l => targetRe.test(l));
-                    if (matched.length === 0) {
-                        matched = allLines.filter(l => l.includes("[[") && (l.includes(issue.target) || (issue.display && l.includes(issue.display))));
-                    }
-                    if (matched.length === 0) {
-                        matched = allLines.filter(l => l.includes(issue.target));
-                    }
-                    const rawLines = matched.slice(0, 4).map(l => {
-                        const trimmed = l.trim();
-                        return trimmed.length > 220 ? `${trimmed.slice(0, 220)}…` : trimmed;
-                    });
-                    next[key] = { rawLines, lines: rawLines };
-                } catch {
-                    next[key] = { rawLines: [], lines: [] };
-                }
-            }
-            if (!cancelled) setIssueSnippets(next);
-        })();
-        return () => { cancelled = true; };
-    }, [importIssues]);
 
     const [busy, setBusy] = useState<string | null>(null);
     const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
@@ -934,30 +894,11 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
 
         const totalRefs = plan ? plan.notes.reduce((n, x) => n + x.refs.length, 0) : 0;
 
-        const getNoteLinkTarget = (n: VaultNote, allNotes: VaultNote[] | null): string => {
-            const sameName = (allNotes || []).filter(x => x.base === n.base);
-            if (sameName.length > 1 && n.folder) {
-                return `${n.folder.split("/")[0]}/${n.base}`;
-            }
-            return n.base;
-        };
-
-        const getIssueCandidates = (issue: ImportedLinkIssue): VaultNote[] => {
-            if (!linkPickNotes) return [];
-            const t = norm(issue.target || "");
-            if (!t) return [];
-            return linkPickNotes.filter(n =>
-                norm(n.base) === t ||
-                norm(n.title) === t ||
-                norm(n.base.replace(/\.selah$/i, "")) === t
-            );
-        };
 
         const fixImportIssue = async (issue: ImportedLinkIssue, newTargetRaw: string) => {
             const newTarget = newTargetRaw.trim();
             if (!newTarget) return;
             setBusy("Fixing link…");
-            setFixingIssue(issue.notePath);
             try {
                 const raw = await readTextFile(issue.notePath);
                 const escaped = escapeRegExp(issue.target);
@@ -1009,7 +950,6 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
                 fail(e);
             } finally {
                 setBusy(null);
-                setFixingIssue(null);
             }
         };
 
