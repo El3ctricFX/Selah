@@ -237,6 +237,17 @@ export function pluginTypesIn(body: string): string[] {
         return out;
     }
 
+    function canonicalJournalBase(base: string): string {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(base);
+        if (!m) return base;
+        const months = [
+            "January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December",
+        ];
+        const month = months[parseInt(m[2], 10) - 1];
+        return month ? `${month} ${parseInt(m[3], 10)}, ${m[1]}` : base;
+    }
+
     export async function importPack(
         pack: LoadedPack, destDir: string, onProgress?: (m: string) => void, isJournal = false
     ): Promise<{ imported: string[] }> {
@@ -247,7 +258,8 @@ export function pluginTypesIn(body: string): string[] {
 
         for (let i = 0; i < list.length; i++) {
             const e = list[i];
-            const oldBase = e.file.replace(/\.selah$/i, "");
+            const origBase = e.file.replace(/\.selah$/i, "");
+            const oldBase = isJournal ? canonicalJournalBase(origBase) : origBase;
             onProgress?.(`Importing "${oldBase}" (${i + 1} of ${list.length})…`);
 
             let text = strFromU8(pack.files[`notes/${e.dir}/${e.file}`]);
@@ -267,12 +279,12 @@ export function pluginTypesIn(body: string): string[] {
             }
 
             const newBase = await uniqueBase(targetDir, oldBase, claimed);
-            if (newBase !== oldBase) text = rewriteAssetBase(text, oldBase, newBase);
+            if (newBase !== origBase) text = rewriteAssetBase(text, origBase, newBase);
 
             const notePath = await join(targetDir, `${newBase}.selah`);
             await writeFileAtomic(notePath, text);
 
-            const prefix = `notes/${e.dir}/assets/${oldBase}/`;
+            const prefix = `notes/${e.dir}/assets/${origBase}/`;
             const assetsDir = await assetsDirForNote(notePath);
             for (const [k, v] of Object.entries(pack.files)) {
                 if (!k.startsWith(prefix)) continue;
@@ -294,10 +306,11 @@ for (const d of touched) {
     // ── IMPORT: Markdown (Notion / Obsidian / anything) ─────────────────────
     export interface PlannedRef {
         token: string;
-        kind: "image" | "file";
+        kind: "image" | "file" | "link";
         alt: string;
         name: string;            // file name shown to the user
         raw: string;             // path as written in the markdown (decoded)
+        linkTarget?: string;     // original [[target]] for a wiki link
         resolved: string | null; // absolute path on disk
         candidates: string[];    // best guesses when it couldn't be found
         decision: "auto" | "accepted" | "skipped" | "pending";
@@ -381,6 +394,27 @@ for (const d of touched) {
         return idx;
     }
 
+    async function buildVaultNoteIndex(root: string): Promise<Set<string>> {
+        const out = new Set<string>();
+        const walk = async (dir: string, depth: number) => {
+            if (depth > 8) return;
+            try {
+                const entries = await readDir(dir);
+                for (const e of entries) {
+                    if (!e.name || e.name.startsWith(".")) continue;
+                    if (e.name === "assets" || e.name === "_attachments") continue;
+                    const p = await join(dir, e.name);
+                    if (e.isDirectory) { await walk(p, depth + 1); continue; }
+                    if (e.name.endsWith(".selah")) {
+                        out.add(e.name.replace(/\.selah$/i, "").toLowerCase());
+                    }
+                }
+            } catch {}
+        };
+        await walk(root, 0);
+        return out;
+    }
+
     export async function analyzeMarkdown(
         sources: { absPath: string; rootDir: string | null }[],
         destRoot: string,
@@ -426,7 +460,9 @@ for (const d of touched) {
                 }
             }
 
-            const base = await uniqueBase(dir, cleanName(rawBase), claimed);
+            const cleanBase = cleanName(rawBase);
+            const baseForImport = isJournal ? canonicalJournalBase(cleanBase) : cleanBase;
+            const base = await uniqueBase(dir, baseForImport, claimed);
             const key = normName(rawBase);
             if (!nameMap.has(key)) nameMap.set(key, base);
             prep.push({ src, dir, base, notePath: await join(dir, `${base}.selah`) });
@@ -707,10 +743,54 @@ for (const d of touched) {
             return t;
             });
 
+            // Scan the converted body for wiki links whose target isn't in
+            // the pack and isn't already in the destination vault. Mask out
+            // fenced code blocks and Selah ::: plugin blocks (whose JSON
+            // attributes can contain [[...]] pairs) so they aren't mistaken
+            // for wiki links.
+            {
+                const vaultNames = await buildVaultNoteIndex(destRoot);
+                const packNames = new Set<string>();
+                for (const b of nameMap.values()) packNames.add(b.toLowerCase());
+
+                const masked = converted
+                    .replace(/```[\s\S]*?```/g, (m) => m.replace(/[^\n]/g, " "))
+                    .replace(/^:::[^\n]*$/gm, (m) => " ".repeat(m.length));
+
+                const linkCheckRe = /\[\[([^\]\n]+?)\]\]/g;
+                let lm: RegExpExecArray | null;
+                while ((lm = linkCheckRe.exec(masked)) !== null) {
+                    const inner = lm[1];
+                    const pipeIdx = inner.indexOf("|");
+                    const rawTarget = (pipeIdx >= 0 ? inner.slice(0, pipeIdx) : inner).trim();
+                    if (!rawTarget) continue;
+                    if (/&quot;|&#10;|[{}"]/.test(rawTarget)) continue;
+                    const nameOnly = rawTarget.split("#")[0].split("^")[0].trim();
+                    if (!nameOnly) continue;
+                    const lower = nameOnly.toLowerCase();
+                    const baseLower = nameOnly.split("/").pop()!.toLowerCase();
+                    if (packNames.has(lower) || vaultNames.has(lower)) continue;
+                    if (packNames.has(baseLower) || vaultNames.has(baseLower)) continue;
+                    const token = `@@SELAHLINK${ni}_${refs.length}@@`;
+                    refs.push({
+                        token,
+                        kind: "link",
+                        alt: nameOnly,
+                        name: nameOnly,
+                        raw: converted.slice(lm.index, lm.index + lm[0].length),
+                        linkTarget: nameOnly,
+                        resolved: null,
+                        candidates: [],
+                        decision: "pending",
+                    });
+                }
+            }
+
             // Resolve what we can on disk.
             const srcDir = dirOf(src.absPath);
             const index = src.rootDir ? indexes.get(src.rootDir) : undefined;
             for (const r of refs) {
+                if (r.kind === "link") continue;
                 const parts = r.raw.split("/").filter(Boolean);
                 const tries: string[] = [];
                 if (/^([a-zA-Z]:\/|\/)/.test(r.raw)) tries.push(r.raw);
@@ -760,6 +840,19 @@ for (const d of touched) {
             let body = n.body;
 
             for (const r of n.refs) {
+                if (r.kind === "link") {
+                    if (r.decision === "accepted" && r.resolved) {
+                        const oldTarget = r.linkTarget || r.name;
+                        const escaped = oldTarget.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        const re = new RegExp(`\\[\\[${escaped}(\\|[^\\]]*)?\\]\\]`, 'g');
+                        body = body.replace(re, (_m, disp) => {
+                            return disp ? `[[${r.resolved}${disp}]]` : `[[${r.resolved}]]`;
+                        });
+                    } else {
+                        skipped++;
+                    }
+                    continue;
+                }
                 let rep: string;
                 if (!r.resolved || r.decision === "skipped" || r.decision === "pending") {
                     rep = `*(missing: ${r.name})*`;
@@ -861,4 +954,167 @@ for (const d of touched) {
 
         await walk(folder, 0);
         return results;
+    }
+
+    export interface ImportedLinkIssue {
+        notePath: string;
+        noteName: string;
+        target: string;
+        display: string;
+        raw: string;
+        reason: "missing" | "ambiguous";
+        detail: string;
+    }
+
+    interface VaultLinkIndex {
+        baseCounts: Map<string, number>;
+        catBaseCounts: Map<string, number>;
+        titleCounts: Map<string, number>;
+        catTitleCounts: Map<string, number>;
+    }
+
+    async function buildVaultLinkIndex(root: string): Promise<VaultLinkIndex> {
+        const index: VaultLinkIndex = {
+            baseCounts: new Map(),
+            catBaseCounts: new Map(),
+            titleCounts: new Map(),
+            catTitleCounts: new Map(),
+        };
+        const inc = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) || 0) + 1);
+        const normRoot = norm(root).replace(/\/+$/, "");
+
+        const walk = async (dir: string, depth: number) => {
+            if (depth > 8) return;
+            try {
+                const entries = await readDir(dir);
+                for (const e of entries) {
+                    if (!e.name || e.name.startsWith(".")) continue;
+                    if (e.name === "assets" || e.name === "_attachments" || e.name === "node_modules") continue;
+                    const p = await join(dir, e.name);
+                    if (e.isDirectory) { await walk(p, depth + 1); continue; }
+                    if (!e.name.endsWith(".selah")) continue;
+
+                    const base = e.name.replace(/\.selah$/i, "");
+                    const baseLower = base.toLowerCase();
+                    const normP = norm(p);
+                    const rel = normP.startsWith(normRoot + "/") ? normP.slice(normRoot.length + 1) : normP;
+                    const parts = rel.split("/");
+                    const category = parts.length >= 2 ? parts[0].toLowerCase() : "";
+
+                    inc(index.baseCounts, baseLower);
+                    if (category) inc(index.catBaseCounts, `${category}/${baseLower}`);
+
+                    let title = base;
+                    try {
+                        const raw = await readTextFile(p);
+                        const parsed = parseNoteFile(raw);
+                        if (typeof parsed.frontmatter.title === "string" && parsed.frontmatter.title.trim()) {
+                            title = parsed.frontmatter.title.trim();
+                        }
+                    } catch {}
+                    const titleLower = title.toLowerCase();
+                    inc(index.titleCounts, titleLower);
+                    if (category) inc(index.catTitleCounts, `${category}/${titleLower}`);
+                }
+            } catch {}
+        };
+
+        await walk(root, 0);
+        return index;
+    }
+
+    function findLinkIssuesInBody(
+        body: string,
+        index: VaultLinkIndex
+    ): { target: string; display: string; raw: string; reason: "missing" | "ambiguous"; detail: string }[] {
+        const issues: { target: string; display: string; raw: string; reason: "missing" | "ambiguous"; detail: string }[] = [];
+
+        const masked = body
+            .replace(/```[\s\S]*?```/g, (m) => m.replace(/[^\n]/g, " "))
+            .replace(/^:::[^\n]*$/gm, (m) => " ".repeat(m.length));
+
+        const re = /\[\[([^\]\n]+?)\]\]/g;
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(masked)) !== null) {
+            const inner = m[1];
+            const pipeIdx = inner.indexOf("|");
+            const rawTarget = (pipeIdx >= 0 ? inner.slice(0, pipeIdx) : inner).trim();
+            const display = pipeIdx >= 0 ? inner.slice(pipeIdx + 1).trim() : rawTarget;
+            if (!rawTarget) continue;
+            if (/&quot;|&#10;|[{}"]/.test(rawTarget)) continue;
+
+            const nameOnly = rawTarget.split("#")[0].split("^")[0].trim();
+            if (!nameOnly) continue;
+
+            const slashIdx = nameOnly.indexOf("/");
+            const catPart = slashIdx > 0 ? nameOnly.slice(0, slashIdx).toLowerCase() : "";
+            const baseLower = (slashIdx > 0 ? nameOnly.slice(slashIdx + 1) : nameOnly).toLowerCase();
+
+            let reason: "missing" | "ambiguous" | null = null;
+            let detail = "";
+
+            if (catPart) {
+                const inCatBase = index.catBaseCounts.get(`${catPart}/${baseLower}`) || 0;
+                if (inCatBase > 1) {
+                    reason = "ambiguous";
+                    detail = `matches ${inCatBase} notes in "${catPart}"`;
+                } else if (inCatBase === 0) {
+                    const inCatTitle = index.catTitleCounts.get(`${catPart}/${baseLower}`) || 0;
+                    if (inCatTitle > 1) {
+                        reason = "ambiguous";
+                        detail = `matches ${inCatTitle} notes by title in "${catPart}"`;
+                    } else if (inCatTitle === 0) {
+                        reason = "missing";
+                        detail = `not found in category "${catPart}"`;
+                    }
+                }
+            } else {
+                const globalBase = index.baseCounts.get(baseLower) || 0;
+                if (globalBase > 1) {
+                    reason = "ambiguous";
+                    detail = `matches ${globalBase} notes across categories — use [[Category/${nameOnly}]]`;
+                } else if (globalBase === 0) {
+                    const globalTitle = index.titleCounts.get(baseLower) || 0;
+                    if (globalTitle > 1) {
+                        reason = "ambiguous";
+                        detail = `matches ${globalTitle} notes by title`;
+                    } else if (globalTitle === 0) {
+                        reason = "missing";
+                        detail = "not found in this vault";
+                    }
+                }
+            }
+
+            if (!reason) continue;
+            const raw = body.slice(m.index, m.index + m[0].length);
+            issues.push({ target: nameOnly, display, raw, reason, detail });
+        }
+
+        return issues;
+    }
+
+    export async function checkImportedNotesLinks(
+        notePaths: string[],
+        vaultRoot: string
+    ): Promise<ImportedLinkIssue[]> {
+        const index = await buildVaultLinkIndex(vaultRoot);
+        const out: ImportedLinkIssue[] = [];
+
+        for (const notePath of notePaths) {
+            let raw = "";
+            try { raw = await readTextFile(notePath); } catch { continue; }
+            const { frontmatter, body } = parseNoteFile(raw);
+            const noteName = (typeof frontmatter.title === "string" && frontmatter.title.trim())
+                ? frontmatter.title.trim()
+                : baseOf(notePath).replace(/\.selah$/i, "");
+            const ignored = Array.isArray(frontmatter.ignoredLinks) ? (frontmatter.ignoredLinks as string[]) : [];
+            const ignoredSet = new Set(ignored.map((s: string) => s.toLowerCase()));
+
+            for (const issue of findLinkIssuesInBody(body, index)) {
+                if (ignoredSet.has(issue.target.toLowerCase())) continue;
+                out.push({ notePath, noteName, ...issue });
+            }
+        }
+
+        return out;
     }

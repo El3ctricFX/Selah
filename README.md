@@ -50,8 +50,12 @@ Selah is in active development, but the following features are already functiona
 - **Block-Based Editor:** A powerful, Notion-like rich-text editor with image galleries, columns, and callouts.
 - **Spell Checker:** Built-in Hunspell spell checking with per-note custom dictionaries.
 - **Rich Media Support:** Embed images, audio, video, and drag-and-drop DM archives.
-- **Data Portability:** Export notes and media into a single `.selahpack` file, or import directly from Obsidian/Notion Markdown.
+- **Data Portability:** Export notes and media into a single `.selahpack` file, or import directly from Obsidian/Notion Markdown. Obsidian users can export notes with the [Selah Exporter](https://github.com/El3ctricFX/obsidian-selah-export) plugin.
 - **Local-First:** All data stays on your machine. No cloud required.
+
+## 📥 Importing from Obsidian
+
+Use the [Selah Exporter](https://github.com/El3ctricFX/obsidian-selah-export) Obsidian plugin to export notes as `.selahpack` files, then import them in Selah via **Settings → Data → Import notes**.
 
 ## 🖼️ Screenshots
 

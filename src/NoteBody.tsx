@@ -1328,6 +1328,67 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
       // clean up.
     }, [editor]);
 
+    // Broken-link click detector.
+    //
+    // When the user clicks a [[wiki link]] whose target note doesn't
+    // exist in the vault, open the Photos & files panel so the Link
+    // errors bar is visible and they can Replace / Remove / Ignore it
+    // there. Runs in the capture phase so it fires before whatever
+    // handles the click today — if the target *does* exist, we simply
+    // do nothing and let normal navigation happen.
+    useEffect(() => {
+      if (!editor) return;
+      const el = wrapperRef.current;
+      if (!el) return;
+
+      const onClick = (e: MouseEvent) => {
+        const t = e.target as HTMLElement | null;
+        if (!t) return;
+        const linkEl = t.closest(".note-link[data-note-name]") as HTMLElement | null;
+        if (!linkEl) return;
+
+        const targetName = linkEl.getAttribute("data-note-name");
+        if (!targetName) return;
+
+        // If the note list hasn't loaded yet, don't intercept — we can't
+        // tell whether the target exists, and letting the default
+        // navigation run is safer than opening the media panel for a
+        // link that actually works.
+        if (allNotes.length === 0) return;
+
+        // Handle both bare "Note Name" and disambiguated "Category/Note Name"
+        // links, matching the resolution the normal click handler uses.
+        const slashIdx = targetName.indexOf("/");
+        const catPart = slashIdx > 0 ? targetName.slice(0, slashIdx) : null;
+        const basePart = slashIdx > 0 ? targetName.slice(slashIdx + 1) : targetName;
+
+        let matches = catPart
+          ? allNotes.filter((n) => n.categoryName === catPart && n.name === basePart)
+          : allNotes.filter((n) => n.name === basePart);
+
+        if (matches.length === 0) {
+          matches = catPart
+            ? allNotes.filter((n) => n.categoryName === catPart && n.title === basePart)
+            : allNotes.filter((n) => n.title === basePart);
+        }
+
+        if (matches.length >= 1) return; // good link — leave it alone
+
+        // Broken: swallow the click so nothing tries to open a missing
+        // file, then open the media panel on this note.
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+
+        window.dispatchEvent(
+          new CustomEvent("open-note-media", { detail: { path } })
+        );
+      };
+
+      el.addEventListener("click", onClick, true);
+      return () => el.removeEventListener("click", onClick, true);
+    }, [editor, allNotes, path]);
+
     // ── Right-click menu helpers ────────────────────────────────────────
     const closeImageMenu = () => setImageMenu(null);
 
@@ -4831,11 +4892,19 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
         const catPart = slashIdx > 0 ? name.slice(0, slashIdx) : null;
         const basePart = slashIdx > 0 ? name.slice(slashIdx + 1) : name;
 
-        const matches = catPart
-        ? allNotes.filter(
-          (n) => n.categoryName === catPart && (n.name === basePart || n.title === basePart)
-        )
-        : allNotes.filter((n) => n.name === basePart || n.title === basePart);
+        // Prefer exact filename match. Only fall back to title when no
+        // filename matches, so a leftover "2026-09-04" note whose title
+        // happens to be "September 4, 2026" doesn't make
+        // "Dreams/September 4, 2026" look ambiguous.
+        let matches = catPart
+          ? allNotes.filter((n) => n.categoryName === catPart && n.name === basePart)
+          : allNotes.filter((n) => n.name === basePart);
+
+        if (matches.length === 0) {
+          matches = catPart
+            ? allNotes.filter((n) => n.categoryName === catPart && n.title === basePart)
+            : allNotes.filter((n) => n.title === basePart);
+        }
 
         if (matches.length === 1) {
           onOpenNoteByPath?.(matches[0].path);
@@ -4916,8 +4985,16 @@ const NoteBody = forwardRef<NoteBodyHandle, NoteBodyProps>(
       const sorted = [...allNotes].sort((a, b) =>
       a.title.localeCompare(b.title, undefined, { sensitivity: "base" })
       );
-      if (!q) return sorted.slice(0, 60);
-      return sorted
+      // If the clicked link was "Category/Name", only list notes from that
+      // category in the picker.
+      const targetCat = resolveLink && resolveLink.targetName.includes("/")
+        ? resolveLink.targetName.slice(0, resolveLink.targetName.indexOf("/"))
+        : null;
+      const scoped = targetCat
+        ? sorted.filter((n) => n.categoryName === targetCat)
+        : sorted;
+      if (!q) return scoped.slice(0, 60);
+      return scoped
       .filter((n) => {
         const d = n.date ? new Date(n.date) : null;
         const dateStr = d && !isNaN(d.getTime())

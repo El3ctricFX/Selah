@@ -58,6 +58,7 @@ export function useModal() {
         onClick={() => close(state.type === "prompt" ? null : false)}
       >
         <div
+          data-opaque
           className="bg-[#1e2327] border border-[#2a3136] rounded-lg shadow-2xl w-80 p-5"
           onClick={(e) => e.stopPropagation()}
         >

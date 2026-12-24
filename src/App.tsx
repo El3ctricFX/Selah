@@ -300,13 +300,18 @@ export default function App() {
     const h = (e: Event) => {
       const p = (e as CustomEvent).detail?.path as string | undefined;
       if (!p) return;
+      setSettingsOpen(false);
       openNoteRef.current(p);
       setTimeout(() => {
         window.dispatchEvent(new CustomEvent("open-note-media", { detail: { path: p } }));
       }, 500);
     };
+    window.addEventListener("open-note", h);
     window.addEventListener("cleanup-open-note", h);
-    return () => window.removeEventListener("cleanup-open-note", h);
+    return () => {
+      window.removeEventListener("open-note", h);
+      window.removeEventListener("cleanup-open-note", h);
+    };
   }, []);
 
   useEffect(() => {

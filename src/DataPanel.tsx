@@ -13,8 +13,9 @@ import {
 import {
     listVaultNotes, inspectForExport, exportPack, loadPack, importPack,
     analyzeMarkdown, commitMarkdownImport, collectMarkdownInFolder,
-    findMissingFilesInFolder,
+    findMissingFilesInFolder, checkImportedNotesLinks,
     type VaultNote, type LoadedPack, type ImportPlan, type PlannedRef,
+    type ImportedLinkIssue,
 } from "./notePorting";
 
 // ── Custom Dropdown Component ──────────────────────────────────────────
@@ -373,6 +374,85 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
     // import
     const [pack, setPack] = useState<LoadedPack | null>(null);
     const [plan, setPlan] = useState<ImportPlan | null>(null);
+    const [importIssues, setImportIssues] = useState<ImportedLinkIssue[] | null>(null);
+    const [lastImportedPaths, setLastImportedPaths] = useState<string[]>([]);
+    const [fixingIssue, setFixingIssue] = useState<string | null>(null);
+    const [issueInputs, setIssueInputs] = useState<Record<string, string>>({});
+    const [issueSnippets, setIssueSnippets] = useState<Record<string, { lines: string[]; rawLines: string[] }>>({});
+    const [reviewingIssue, setReviewingIssue] = useState<string | null>(null);
+
+    // link picker for missing-note refs & import link issues
+    const [linkPick, setLinkPick] = useState<{
+        nid?: string;
+        token?: string;
+        currentTarget: string;
+        issue?: ImportedLinkIssue;
+    } | null>(null);
+    const [linkPickQuery, setLinkPickQuery] = useState("");
+    const [linkPickNotes, setLinkPickNotes] = useState<VaultNote[] | null>(null);
+    const [linkPickExpanded, setLinkPickExpanded] = useState<Set<string>>(new Set());
+
+    useEffect(() => {
+        if (!linkPick && (!importIssues || importIssues.length === 0)) return;
+        if (linkPick) setLinkPickQuery("");
+        if (linkPickNotes) return;
+        (async () => {
+            const loaded = await listVaultNotes(vaultPath);
+            setLinkPickNotes(loaded);
+            const roots = new Set<string>();
+            loaded.forEach(n => {
+                const p = (n.folder || "").split("/").filter(Boolean);
+                if (p.length) roots.add(p[0]);
+            });
+            setLinkPickExpanded(roots);
+        })();
+    }, [linkPick, importIssues, linkPickNotes, vaultPath]);
+
+    useEffect(() => {
+        if (!linkPick) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setLinkPick(null);
+        };
+        document.addEventListener("keydown", onKey);
+        return () => document.removeEventListener("keydown", onKey);
+    }, [linkPick]);
+
+    useEffect(() => {
+        if (!importIssues || importIssues.length === 0) {
+            setIssueSnippets({});
+            return;
+        }
+        let cancelled = false;
+        (async () => {
+            const next: Record<string, { lines: string[]; rawLines: string[] }> = {};
+            for (let idx = 0; idx < importIssues.length; idx++) {
+                const issue = importIssues[idx];
+                const key = `${issue.notePath}-${issue.target}-${idx}`;
+                try {
+                    const text = await readTextFile(issue.notePath);
+                    const allLines = text.split(/\r?\n/);
+                    const targetEsc = escapeRegExp(issue.target);
+                    const targetRe = new RegExp(`\\[\\[<?${targetEsc}(\\\\?\\|[^\\]]*)?>?\\]\\]`, "i");
+                    let matched = allLines.filter(l => targetRe.test(l));
+                    if (matched.length === 0) {
+                        matched = allLines.filter(l => l.includes("[[") && (l.includes(issue.target) || (issue.display && l.includes(issue.display))));
+                    }
+                    if (matched.length === 0) {
+                        matched = allLines.filter(l => l.includes(issue.target));
+                    }
+                    const rawLines = matched.slice(0, 4).map(l => {
+                        const trimmed = l.trim();
+                        return trimmed.length > 220 ? `${trimmed.slice(0, 220)}…` : trimmed;
+                    });
+                    next[key] = { rawLines, lines: rawLines };
+                } catch {
+                    next[key] = { rawLines: [], lines: [] };
+                }
+            }
+            if (!cancelled) setIssueSnippets(next);
+        })();
+        return () => { cancelled = true; };
+    }, [importIssues]);
 
     const [busy, setBusy] = useState<string | null>(null);
     const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
@@ -531,6 +611,15 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
 
     const tree = useMemo(() => buildExportTree(shown), [shown]);
 
+    const linkPickTree = useMemo(() => {
+        if (!linkPickNotes) return [];
+        const q = norm(linkPickQuery);
+        const filtered = !q ? linkPickNotes : linkPickNotes.filter(n =>
+            norm(`${n.title} ${n.base} ${n.folder} ${n.created}`).includes(q)
+        );
+        return buildExportTree(filtered);
+    }, [linkPickNotes, linkPickQuery]);
+
     const getNotePaths = (node: ExportNode): string[] => {
         if (!node.isFolder) return [node.notePath!];
         return node.children.flatMap(getNotePaths);
@@ -663,7 +752,7 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
 
         // ── import: pack ──────────────────────────────────────────────────────
         const pickPack = async () => {
-            setMsg(null); setPlan(null);
+            setMsg(null); setPlan(null); setImportIssues(null);
             try {
                 const picked = await open({ multiple: false, filters: [{ name: "Selah note pack", extensions: ["selahpack"] }] });
                 if (!picked || typeof picked !== "string") return;
@@ -678,12 +767,25 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
             try {
                 const dir = await destDir();
                 if (!dir) { setMsg({ text: "Pick a destination category first.", error: true }); return; }
+                setImportIssues(null);
                 setBusy("Importing…");
                 const catForImport = cats.find((x) => x.id === catId);
                 const isJournalImport = ["journal", "journals", "daily", "diary"].includes(String(catForImport?.mode || "").toLowerCase());
                 const r = await importPack(pack, dir, setBusy, isJournalImport);
+                let issues: ImportedLinkIssue[] = [];
+                try {
+                    setBusy("Checking links…");
+                    issues = await checkImportedNotesLinks(r.imported, vaultPath);
+                } catch (err) {
+                    console.warn("[import] link check failed:", err);
+                }
                 setBusy(null); setPack(null);
-                setMsg({ text: `Imported ${r.imported.length} note${r.imported.length === 1 ? "" : "s"}.` });
+                setImportIssues(issues.length > 0 ? issues : null);
+                setLastImportedPaths(r.imported);
+                setMsg({
+                    text: `Imported ${r.imported.length} note${r.imported.length === 1 ? "" : "s"}.` +
+                        (issues.length ? ` ${issues.length} link issue${issues.length === 1 ? "" : "s"} found.` : ""),
+                });
             } catch (e) { fail(e); }
         };
 
@@ -700,7 +802,7 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
         };
 
         const pickMdFiles = async () => {
-            setMsg(null); setPack(null);
+            setMsg(null); setPack(null); setImportIssues(null);
             try {
                 const picked = await open({ multiple: true, filters: [{ name: "Markdown", extensions: ["md", "markdown"] }] });
                 if (!picked) return;
@@ -710,7 +812,7 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
         };
 
         const pickMdFolder = async () => {
-            setMsg(null); setPack(null);
+            setMsg(null); setPack(null); setImportIssues(null);
             try {
                 const picked = await open({ directory: true, multiple: false });
                 if (!picked || typeof picked !== "string") return;
@@ -805,12 +907,24 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
         const runMdImport = async () => {
             if (!plan) return;
             try {
+                const importedPaths = plan.notes.map((n) => n.notePath);
+                setImportIssues(null);
                 setBusy("Importing…");
                 const r = await commitMarkdownImport(plan, setBusy);
+                let issues: ImportedLinkIssue[] = [];
+                try {
+                    setBusy("Checking links…");
+                    issues = await checkImportedNotesLinks(importedPaths, vaultPath);
+                } catch (err) {
+                    console.warn("[import] link check failed:", err);
+                }
                 setBusy(null); setPlan(null);
+                setImportIssues(issues.length > 0 ? issues : null);
+                setLastImportedPaths(importedPaths);
                 setMsg({
                     text: `Imported ${r.notes} note${r.notes === 1 ? "" : "s"}, copied ${r.copied} file${r.copied === 1 ? "" : "s"}` +
-                    (r.skipped ? `, ${r.skipped} reference${r.skipped === 1 ? "" : "s"} left as "missing".` : "."),
+                    (r.skipped ? `, ${r.skipped} reference${r.skipped === 1 ? "" : "s"} left as "missing"` : "") +
+                    (issues.length ? `; ${issues.length} link issue${issues.length === 1 ? "" : "s"} found.` : "."),
                 });
             } catch (e) { fail(e); }
         };
@@ -819,6 +933,152 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
         const primary = "flex items-center gap-1.5 px-3 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 text-white rounded disabled:opacity-40 cursor-pointer font-medium";
 
         const totalRefs = plan ? plan.notes.reduce((n, x) => n + x.refs.length, 0) : 0;
+
+        const getNoteLinkTarget = (n: VaultNote, allNotes: VaultNote[] | null): string => {
+            const sameName = (allNotes || []).filter(x => x.base === n.base);
+            if (sameName.length > 1 && n.folder) {
+                return `${n.folder.split("/")[0]}/${n.base}`;
+            }
+            return n.base;
+        };
+
+        const getIssueCandidates = (issue: ImportedLinkIssue): VaultNote[] => {
+            if (!linkPickNotes) return [];
+            const t = norm(issue.target || "");
+            if (!t) return [];
+            return linkPickNotes.filter(n =>
+                norm(n.base) === t ||
+                norm(n.title) === t ||
+                norm(n.base.replace(/\.selah$/i, "")) === t
+            );
+        };
+
+        const fixImportIssue = async (issue: ImportedLinkIssue, newTargetRaw: string) => {
+            const newTarget = newTargetRaw.trim();
+            if (!newTarget) return;
+            setBusy("Fixing link…");
+            setFixingIssue(issue.notePath);
+            try {
+                const raw = await readTextFile(issue.notePath);
+                const escaped = escapeRegExp(issue.target);
+                const exactRe = new RegExp(`(!?)\\[\\[<?${escaped}>?(\\\\?\\|[^\\]]*)?>?\\]\\]`, "g");
+                let replaced = false;
+                let updated = raw.replace(exactRe, (_m, bang, alias) => {
+                    replaced = true;
+                    return `${bang}[[${newTarget}${alias || ""}]]`;
+                });
+
+                if (!replaced) {
+                    const looseRe = /(!?)\[\[<?([^\]|>]+)>?(\\?\|[^\]]*)?>?\]\]/g;
+                    updated = raw.replace(looseRe, (m, bang, rawTarget, alias) => {
+                        if (
+                            rawTarget.trim() === issue.target.trim() ||
+                            decodeRef(rawTarget.trim()) === issue.target.trim()
+                        ) {
+                            replaced = true;
+                            return `${bang}[[${newTarget}${alias || ""}]]`;
+                        }
+                        return m;
+                    });
+                }
+
+                if (!replaced) {
+                    throw new Error(`Couldn't find [[${issue.target}]] in ${issue.noteName}.`);
+                }
+
+                await writeFileAtomic(issue.notePath, updated);
+
+                let remaining = (importIssues || []).filter(
+                    x => !(x.notePath === issue.notePath && x.target === issue.target)
+                );
+                if (lastImportedPaths.length > 0) {
+                    try {
+                        remaining = await checkImportedNotesLinks(lastImportedPaths, vaultPath);
+                    } catch (err) {
+                        console.warn("[fix] link recheck failed:", err);
+                    }
+                }
+
+                setImportIssues(remaining.length > 0 ? remaining : null);
+                setMsg({
+                    text: remaining.length > 0
+                        ? `Updated link to [[${newTarget}]]. ${remaining.length} link issue${remaining.length === 1 ? "" : "s"} remaining.`
+                        : `Fixed link to [[${newTarget}]]. All link issues resolved.`,
+                });
+            } catch (e) {
+                fail(e);
+            } finally {
+                setBusy(null);
+                setFixingIssue(null);
+            }
+        };
+
+        const renderLinkPickNode = (node: ExportNode, depth = 0): React.ReactNode => {
+            const isExpanded = linkPickExpanded.has(node.fullPath);
+
+            if (node.isFolder) {
+                return (
+                    <div key={node.fullPath}>
+                        <div
+                            className="flex items-center gap-1.5 px-2 py-1.5 hover:bg-[#141819] cursor-pointer rounded-sm select-none"
+                            style={{ paddingLeft: depth * 16 + 8 }}
+                            onClick={() => {
+                                setLinkPickExpanded(prev => {
+                                    const next = new Set(prev);
+                                    if (next.has(node.fullPath)) next.delete(node.fullPath);
+                                    else next.add(node.fullPath);
+                                    return next;
+                                });
+                            }}
+                        >
+                            <div className="w-4 h-4 flex items-center justify-center text-gray-500">
+                                {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                            </div>
+                            {isExpanded ? <FolderOpen size={14} className="text-blue-400/80" /> : <Folder size={14} className="text-blue-400/80" />}
+                            <span className="text-xs text-gray-200 truncate font-medium">{node.name}</span>
+                        </div>
+                        {isExpanded && node.children.map(child => renderLinkPickNode(child, depth + 1))}
+                    </div>
+                );
+            }
+
+            const n = node.noteData!;
+            const topFolder = n.folder.split("/")[0];
+            const catName = cats.find(c => c.dirName === topFolder)?.name || topFolder;
+            const dateStr = formatPrettyDate(n.created || n.modified, n.base, n.folder);
+
+            return (
+                <button
+                    key={n.path}
+                    type="button"
+                    onClick={() => {
+                        if (!linkPick) return;
+                        const sameName = (linkPickNotes || []).filter(x => x.base === n.base);
+                        const target = sameName.length > 1 && n.folder
+                            ? `${n.folder.split("/")[0]}/${n.base}`
+                            : n.base;
+                        if (linkPick.issue) {
+                            fixImportIssue(linkPick.issue, target);
+                        } else if (linkPick.nid && linkPick.token) {
+                            patchRef(linkPick.nid, linkPick.token, { resolved: target, decision: "accepted" });
+                        }
+                        setLinkPick(null);
+                    }}
+                    className="w-full text-left flex items-center gap-1.5 px-2 py-1.5 hover:bg-[#141819] cursor-pointer select-none"
+                    style={{ paddingLeft: depth * 16 + 28 }}
+                >
+                    <span className="w-5 text-center flex-shrink-0">{n.icon || "📄"}</span>
+                    <span className="flex-1 min-w-0">
+                        <span className="block text-xs text-gray-200 truncate">{n.title}</span>
+                        {(catName || dateStr) && (
+                            <span className="block text-[10px] text-gray-500 truncate">
+                                {[catName, dateStr].filter(Boolean).join(" · ")}
+                            </span>
+                        )}
+                    </span>
+                </button>
+            );
+        };
 
         return (
             <div className="p-5 space-y-6">
@@ -833,6 +1093,62 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
             {busy && (
                 <div className="flex items-center gap-2 text-xs text-gray-400">
                 <Loader2 size={13} className="animate-spin" /> {busy}
+                </div>
+            )}
+            {importIssues && importIssues.length > 0 && (
+                <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs space-y-2">
+                    <div className="flex items-center gap-2 text-amber-200 font-medium">
+                        <AlertTriangle size={14} className="flex-shrink-0" />
+                        <span>Link issues in imported notes ({importIssues.length})</span>
+                        <button
+                            onClick={() => setImportIssues(null)}
+                            className="ml-auto text-amber-300/70 hover:text-amber-100 p-0.5"
+                            title="Dismiss"
+                        >
+                            <X size={12} />
+                        </button>
+                    </div>
+                    <div className="space-y-1.5 max-h-56 overflow-y-auto">
+                        {importIssues.map((issue, idx) => (
+                            <div key={`${issue.notePath}-${issue.target}-${idx}`} className="rounded border border-[#2a3136] bg-[#0f1315] p-2">
+                                <div className="flex items-center gap-2 flex-wrap text-[11px] text-gray-200">
+                                    <FileText size={11} className="text-gray-500 flex-shrink-0" />
+                                    <span className="text-gray-400 truncate max-w-[200px]" title={issue.noteName}>
+                                        {issue.noteName}
+                                    </span>
+                                    <span className="text-gray-600">→</span>
+                                    <span className="font-mono text-amber-200">[[{issue.target}]]</span>
+                                    {issue.display && issue.display !== issue.target && (
+                                        <span className="text-gray-500 truncate">shown as “{issue.display}”</span>
+                                    )}
+                                    <span className={`text-[9px] px-1.5 py-0.5 rounded-full border ${
+                                        issue.reason === "ambiguous"
+                                            ? "bg-amber-500/20 text-amber-200 border-amber-500/30"
+                                            : "bg-red-500/20 text-red-200 border-red-500/30"
+                                    }`}>
+                                        {issue.reason}
+                                    </span>
+                                </div>
+                                <div className="text-[10px] text-gray-500 mt-1">
+                                    {issue.reason === "ambiguous"
+                                        ? `Ambiguous — ${issue.detail}.`
+                                        : `Missing — ${issue.detail}.`}
+                                </div>
+                                <div className="mt-1.5">
+                                    <button
+                                        className={btn}
+                                        onClick={() => {
+                                            window.dispatchEvent(
+                                                new CustomEvent("open-note", { detail: { path: issue.notePath } })
+                                            );
+                                        }}
+                                    >
+                                        <FileText size={11} /> Review
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
                 </div>
             )}
 
@@ -978,6 +1294,18 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
             linked notes can be found. Links between the imported notes are converted to Selah [[links]] and
             image paths are rewritten.
             </p>
+            <p className="text-[10px] text-gray-500 mt-1.5 leading-snug">
+            Using Obsidian? Export notes with the{" "}
+            <a
+                href="https://github.com/El3ctricFX/obsidian-selah-export"
+                target="_blank"
+                rel="noreferrer"
+                className="text-blue-400 hover:text-blue-300 underline"
+            >
+                Selah Exporter
+            </a>{" "}
+            plugin, then import the resulting <span className="font-mono">.selahpack</span> above.
+            </p>
 
             {/* pack preview */}
             {pack && (
@@ -1015,12 +1343,33 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
                 {pending.length > 0 && (
                     <div className="mt-3 space-y-2">
                     <div className="flex items-center justify-between mb-3 border-b border-[#2a3136] pb-2">
-                        <span className="text-[11px] text-amber-200 font-medium">Missing Files ({pending.length})</span>
+                        <span className="text-[11px] text-amber-200 font-medium">Missing files & links ({pending.length})</span>
                         <button className={btn} onClick={searchFolderBulk} disabled={!!busy}>
                             <FolderOpen size={11} /> Search Folder for all…
                         </button>
                     </div>
-                    {pending.map(({ nid, title, ref }) => (
+                    {pending.map(({ nid, title, ref }) =>
+                        ref.kind === "link" ? (
+                        <div key={ref.token} className="rounded border border-amber-500/30 bg-amber-500/5 p-2">
+                        <div className="text-[11px] text-amber-200 flex items-center gap-1.5">
+                        <FileText size={11} /> <span className="truncate">{title}</span>
+                        </div>
+                        <div className="text-[11px] text-gray-300 mt-0.5">
+                        Broken link: <span className="font-mono">[[{ref.linkTarget ?? ref.name}]]</span>
+                        </div>
+                        <div className="flex flex-wrap gap-2 mt-1.5">
+                        <button
+                        className={btn}
+                        onClick={() => setLinkPick({ nid, token: ref.token, currentTarget: ref.linkTarget ?? ref.name })}
+                        >
+                        Choose note…
+                        </button>
+                        <button className={btn} onClick={() => patchRef(nid, ref.token, { decision: "skipped" })}>
+                        Ignore
+                        </button>
+                        </div>
+                        </div>
+                        ) : (
                         <div key={ref.token} className="rounded border border-amber-500/30 bg-amber-500/5 p-2">
                         <div className="text-[11px] text-amber-200 flex items-center gap-1.5">
                         <FileText size={11} /> <span className="truncate">{title}</span>
@@ -1053,7 +1402,8 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
                         <button className={btn} onClick={() => patchRef(nid, ref.token, { decision: "skipped" })}>Skip</button>
                         </div>
                         </div>
-                    ))}
+                        )
+                    )}
                     <button className="text-[11px] text-gray-400 hover:text-gray-100" onClick={skipAll}>
                     Skip all {pending.length} remaining
                     </button>
@@ -1072,6 +1422,50 @@ export default function DataPanel({ vaultPath }: { vaultPath: string }) {
                 </div>
             )}
             </div>
+            {linkPick && (
+                <div
+                    className="fixed inset-0 z-[800] bg-black/70 flex items-center justify-center p-6"
+                    onClick={() => setLinkPick(null)}
+                >
+                    <div
+                        data-opaque
+                        className="bg-[#1e2327] border border-[#2a3136] rounded-lg shadow-2xl w-[600px] max-w-[94vw] max-h-[80vh] flex flex-col overflow-hidden"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center gap-2 px-4 py-3 border-b border-[#2a3136] bg-[#1a1e21] flex-shrink-0">
+                            <span className="text-sm font-medium text-gray-100">Choose a note to link to</span>
+                            <button
+                                onClick={() => setLinkPick(null)}
+                                className="ml-auto text-gray-500 hover:text-gray-300 p-0.5"
+                            >
+                                <X size={14} />
+                            </button>
+                        </div>
+                        <div className="p-2 border-b border-[#2a3136] flex-shrink-0">
+                            <div className="relative">
+                                <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+                                <input
+                                    autoFocus
+                                    value={linkPickQuery}
+                                    onChange={(e) => setLinkPickQuery(e.target.value)}
+                                    placeholder="Search notes…"
+                                    className="w-full bg-[#0f1315] border border-[#30363d] rounded pl-8 pr-2 py-1.5 text-xs text-gray-200 outline-none focus:ring-1 focus:ring-blue-500"
+                                />
+                            </div>
+                        </div>
+                        <div className="flex-1 overflow-y-auto p-2">
+                            {linkPickNotes === null && <div className="p-3 text-xs text-gray-500">Loading notes…</div>}
+                            {linkPickNotes && linkPickTree.length === 0 && (
+                                <div className="p-3 text-xs text-gray-500 italic">No notes found.</div>
+                            )}
+                            {linkPickTree.map(node => renderLinkPickNode(node, 0))}
+                        </div>
+                        <div className="p-2 border-t border-[#2a3136] text-[10px] text-gray-500 flex-shrink-0">
+                            Current target: <span className="font-mono text-gray-400">{linkPick.currentTarget}</span>
+                        </div>
+                    </div>
+                </div>
+            )}
             </div>
         );
 }
